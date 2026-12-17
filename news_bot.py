@@ -1,0 +1,299 @@
+"""Gradual News & Sports Publisher + Old-Post Internal Backlinker for news.egyptaway.com (Blog 5418993415932482142).
+
+Gradual Ramp-Up (so Google sees a natural return of publishing):
+  - Days 1-7   (Week 1): max 2 posts/day, >= 360 min (6h) gap
+  - Days 8-14  (Week 2): max 3 posts/day, >= 240 min (4h) gap
+  - Days 15+   (Week 3+): max 5 posts/day, >= 180 min (3h) gap
+
+On every new post published:
+  - Finds 2-3 related OLD posts on blog 5418993415932482142 (same label / shared keywords)
+  - Injects a clean internal backlink box pointing to the NEW post so old high-view articles boost it.
+"""
+import argparse
+import datetime
+import difflib
+import html
+import json
+import os
+import random
+import re
+import sys
+import time
+import urllib.parse
+import xml.etree.ElementTree as ET
+
+import requests
+from bs4 import BeautifulSoup
+
+BLOG_ID = "5418993415932482142"
+SITE_URL = "https://news.egyptaway.com"
+CAIRO = datetime.timezone(datetime.timedelta(hours=2))
+STATE_FILE = "state.json"
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"}
+
+FEEDS = [
+    ("رياضة", "https://news.google.com/rss/search?q=" + urllib.parse.quote("الدوري المصري OR الأهلي OR الزمالك OR محمد صلاح when:1d") + "&hl=ar&gl=EG&ceid=EG:ar"),
+    ("أخبار", "https://news.google.com/rss/search?q=" + urllib.parse.quote("أخبار مصر اليوم OR الطقس في مصر OR التعليم OR المترو when:1d") + "&hl=ar&gl=EG&ceid=EG:ar"),
+    ("اقتصاد", "https://news.google.com/rss/search?q=" + urllib.parse.quote("سعر الذهب اليوم في مصر OR سعر الدولار OR البنك المركزي when:1d") + "&hl=ar&gl=EG&ceid=EG:ar"),
+]
+
+BANNED_WORDS = re.compile(
+    r"(?:حرب|غارة|قصف|صاروخ|وزير\s*الخارجية|رئيس\s*الجمهورية|انتخابات|برلمان|أغنية|كليب|رقص|مهرجان|مسلسل|فيلم)",
+    re.I,
+)
+BANNED_SOURCES = ["يلا كورة", "في الجول", "اليوم السابع", "مصراوي", "القاهرة 24", "الوطن", "المصري اليوم", "صدى البلد", "الدستور", "الشروق"]
+
+FALLBACK_IMGS = {
+    "رياضة": [
+        "https://images.pexels.com/photos/274506/pexels-photo-274506.jpeg?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop",
+        "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop",
+        "https://images.pexels.com/photos/364308/pexels-photo-364308.jpeg?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop",
+    ],
+    "اقتصاد": [
+        "https://images.pexels.com/photos/4386431/pexels-photo-4386431.jpeg?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop",
+        "https://images.pexels.com/photos/259200/pexels-photo-259200.jpeg?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop",
+    ],
+    "أخبار": [
+        "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop",
+        "https://images.pexels.com/photos/3184325/pexels-photo-3184325.jpeg?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop",
+    ],
+}
+
+
+def load_state():
+    if os.path.exists(STATE_FILE):
+        try:
+            return json.load(open(STATE_FILE, encoding="utf-8"))
+        except Exception:
+            pass
+    return {"start_date": datetime.datetime.now(CAIRO).date().isoformat(), "done": [], "backlinked": {}}
+
+
+def save_state(st):
+    with open(STATE_FILE, "w", encoding="utf-8") as fp:
+        json.dump(st, fp, ensure_ascii=False, indent=2)
+
+
+def get_ramp_limits(start_date_str, today_str):
+    try:
+        d0 = datetime.date.fromisoformat(start_date_str)
+        d1 = datetime.date.fromisoformat(today_str)
+        days = max(0, (d1 - d0).days)
+    except Exception:
+        days = 0
+    if days < 7:
+        return 2, 360, f"Week 1 (Day {days+1}): max 2/day, 6h gap"
+    if days < 14:
+        return 3, 240, f"Week 2 (Day {days+1}): max 3/day, 4h gap"
+    return 5, 180, f"Week 3+ (Day {days+1}): max 5/day, 3h gap"
+
+
+def blogger_token():
+    r = requests.post(
+        "https://oauth2.googleapis.com/token",
+        data={
+            "client_id": os.environ["BLOGGER_CLIENT_ID"],
+            "client_secret": os.environ["BLOGGER_CLIENT_SECRET"],
+            "refresh_token": os.environ["BLOGGER_REFRESH_TOKEN"],
+            "grant_type": "refresh_token",
+        },
+        timeout=30,
+    )
+    r.raise_for_status()
+    return r.json()["access_token"]
+
+
+def b_api(method, path, tok, params=None, body=None):
+    r = requests.request(
+        method,
+        "https://www.googleapis.com/blogger/v3" + path,
+        params=params,
+        json=body,
+        headers={"Authorization": "Bearer " + tok},
+        timeout=45,
+    )
+    if r.status_code >= 400:
+        raise RuntimeError(f"Blogger {r.status_code}: {r.text[:250]}")
+    return r.json() if r.text else {}
+
+
+def call_gemini(prompt):
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("Missing GEMINI_API_KEY")
+    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent"
+    r = requests.post(
+        url,
+        headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+        json={
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json", "maxOutputTokens": 4096},
+        },
+        timeout=90,
+    )
+    r.raise_for_status()
+    txt = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+    return json.loads(re.sub(r"^```(?:json)?|```$", "", txt.strip()))
+
+
+def fetch_candidates(done_urls):
+    cands = []
+    for label, rss_url in FEEDS:
+        try:
+            r = requests.get(rss_url, headers=UA, timeout=20)
+            root = ET.fromstring(r.content)
+            for item in root.findall("./channel/item")[:10]:
+                title = (item.findtext("title") or "").strip()
+                link = (item.findtext("link") or "").strip()
+                if not title or not link or link in done_urls:
+                    continue
+                if BANNED_WORDS.search(title):
+                    continue
+                cands.append({"label": label, "title": title, "link": link})
+        except Exception as e:
+            print(f"RSS warning ({label}): {e}")
+    random.shuffle(cands)
+    return cands
+
+
+def rewrite_article(cand):
+    prompt = f"""أنت محرر أخبار ورياضة محترف في موقع «إيجبتاوى نيوز». أعد كتابة هذا الخبر بأسلوب صحفي عربي أصلي وجذاب لعام 2026:
+العنوان الأصلي: {cand['title']}
+القسم: {cand['label']}
+
+الشروط الصارمة:
+- طول المقال لا يقل عن 700 كلمة عربية مقسمة إلى 4-5 عناوين فرعية <h2> وفقرات قصيرة.
+- ممنوع ذكر اسم أي موقع إخباري أو قناة كمصدر، وممنوع السياسة أو الحروب أو الفن.
+- أرجع JSON صالح فقط:
+{{
+  "title": "عنوان عربي جذاب أقل من 68 حرفاً",
+  "slug": "english-slug-3-to-6-words",
+  "desc": "وصف ميتا دقيق من 140 إلى 158 حرفاً",
+  "body": "<h2>...</h2><p>...</p>...",
+  "faq": [{{"q": "سؤال 1؟", "a": "إجابة."}}, {{"q": "سؤال 2؟", "a": "إجابة."}}, {{"q": "سؤال 3؟", "a": "إجابة."}}]
+}}"""
+    art = call_gemini(prompt)
+    for b in BANNED_SOURCES:
+        art["body"] = art.get("body", "").replace(b, "مصادر مطلعة")
+        art["title"] = art.get("title", "").replace(b, "")
+    return art
+
+
+def inject_backlinks_into_old_posts(tok, new_url, new_title, label, state):
+    """Find 2-3 related OLD posts on 5418993415932482142 and add an internal backlink to the NEW post."""
+    res = b_api("GET", f"/blogs/{BLOG_ID}/posts", tok, {"status": "live", "maxResults": 100, "fetchBodies": "false"})
+    items = res.get("items", [])
+    words = {w for w in re.findall(r"[\u0621-\u064A]{3,}", new_title) if w not in {"في", "من", "على", "إلى", "عن", "اليوم", "مصر", "تفاصيل"}}
+    scored = []
+    for it in items:
+        pid = it["id"]
+        if it.get("url") == new_url:
+            continue
+        if state.get("backlinked", {}).get(pid, 0) >= 2:
+            continue
+        score = 0
+        if label in (it.get("labels") or []):
+            score += 3
+        old_words = set(re.findall(r"[\u0621-\u064A]{3,}", it.get("title", "")))
+        score += len(words & old_words) * 2
+        if score > 0:
+            scored.append((score, it))
+    scored.sort(key=lambda x: -x[0])
+
+    updated = 0
+    box = (
+        f'<div class="ea-news-backlink" style="background:#f8fafc;border:1px solid #cbd5e1;border-right:4px solid #ea580c;'
+        f'border-radius:10px;padding:12px 16px;margin:18px 0;">'
+        f'<strong>اقرأ أيضاً (متابعة جديدة):</strong> '
+        f'<a href="{html.escape(new_url)}" style="color:#0f172a;font-weight:700;text-decoration:underline;">{html.escape(new_title)}</a>'
+        f'</div>'
+    )
+    for _sc, it in scored[:3]:
+        pid = it["id"]
+        full = b_api("GET", f"/blogs/{BLOG_ID}/posts/{pid}", tok)
+        content = full.get("content", "")
+        if new_url in content:
+            continue
+        # Insert cleanly before closing or after first paragraph
+        idx = content.find("</p>")
+        new_content = (content[: idx + 4] + "\n" + box + content[idx + 4 :]) if idx != -1 else (content + "\n" + box)
+        b_api("PATCH", f"/blogs/{BLOG_ID}/posts/{pid}", tok, body={"content": new_content})
+        state.setdefault("backlinked", {})[pid] = state.get("backlinked", {}).get(pid, 0) + 1
+        updated += 1
+        print(f"  [Backlink] Injected into old post: {it.get('title', '')[:50]} ({it.get('url')})")
+    return updated
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry", action="store_true")
+    args = ap.parse_args()
+    dry = args.dry or os.environ.get("DRY_RUN") == "1"
+
+    now = datetime.datetime.now(CAIRO)
+    today = now.date().isoformat()
+    st = load_state()
+    day_cap, min_gap, mode_desc = get_ramp_limits(st.get("start_date", today), today)
+    print(f"[{now:%Y-%m-%d %H:%M} Cairo] {mode_desc} | dry={dry}")
+
+    if not dry:
+        tok = blogger_token()
+        live = b_api("GET", f"/blogs/{BLOG_ID}/posts", tok, {"status": "live", "maxResults": 20, "fetchBodies": "false"}).get("items", [])
+        today_posts = [p for p in live if (p.get("published") or "").startswith(today)]
+        if len(today_posts) >= day_cap:
+            print(f"Daily cap reached ({len(today_posts)}/{day_cap}). Exiting cleanly.")
+            return
+        if live:
+            try:
+                last_dt = datetime.datetime.fromisoformat(live[0]["published"].replace("Z", "+00:00")).astimezone(CAIRO)
+                gap = (now - last_dt).total_seconds() / 60.0
+                if gap < min_gap:
+                    print(f"Gradual spacing active ({gap:.0f}m < {min_gap}m). Exiting cleanly.")
+                    return
+            except Exception:
+                pass
+
+    done_urls = {d.get("link") for d in st.get("done", [])}
+    cands = fetch_candidates(done_urls)
+    if not cands:
+        print("No new candidates found.")
+        return
+
+    cand = cands[0]
+    print(f"Selected [{cand['label']}]: {cand['title'][:65]}")
+    if dry:
+        print("[DRY RUN] Candidate verified cleanly.")
+        return
+
+    art = rewrite_article(cand)
+    img_url = random.choice(FALLBACK_IMGS.get(cand["label"], FALLBACK_IMGS["أخبار"]))
+    faq_html = "".join(
+        f'<details style="margin:8px 0;padding:10px;border:1px solid #e2e8f0;border-radius:8px;">'
+        f'<summary style="font-weight:700;cursor:pointer;">{html.escape(q["q"])}</summary>'
+        f'<p style="margin-top:6px;">{html.escape(q["a"])}</p></details>'
+        for q in (art.get("faq") or [])[:4]
+    )
+    full_html = (
+        f'<div class="separator" style="text-align:center;margin:14px 0;"><img src="{img_url}" alt="{html.escape(art["title"])}" width="1200" height="675" style="max-width:100%;height:auto;border-radius:10px;"/></div>\n'
+        f'{art["body"]}\n'
+        f'<h3>الأسئلة الشائعة</h3>{faq_html}'
+    )
+
+    slug = re.sub(r"[^a-z0-9-]+", "-", art.get("slug", "news-update").lower()).strip("-") or "egyptaway-news-2026"
+    d = b_api("POST", f"/blogs/{BLOG_ID}/posts", tok, {"isDraft": "true"}, {"kind": "blogger#post", "title": slug.replace("-", " "), "content": full_html, "labels": [cand["label"]]})
+    b_api("POST", f"/blogs/{BLOG_ID}/posts/{d['id']}/publish", tok, {"publishDate": now.isoformat()})
+    b_api("PATCH", f"/blogs/{BLOG_ID}/posts/{d['id']}", tok, body={"title": art["title"]})
+    post_info = b_api("GET", f"/blogs/{BLOG_ID}/posts/{d['id']}", tok)
+    new_url = post_info.get("url", "")
+    print(f"✅ PUBLISHED on news.egyptaway.com: {new_url} | {art['title']}")
+
+    bk_cnt = inject_backlinks_into_old_posts(tok, new_url, art["title"], cand["label"], st)
+    print(f"Injected internal backlink into {bk_cnt} related old posts.")
+
+    st.setdefault("done", []).append({"link": cand["link"], "url": new_url, "title": art["title"], "date": today})
+    st["done"] = st["done"][-300:]
+    save_state(st)
+
+
+if __name__ == "__main__":
+    main()
