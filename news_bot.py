@@ -17,13 +17,19 @@ import json
 import os
 import random
 import re
+import subprocess
 import sys
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
+import io
 
 import requests
 from bs4 import BeautifulSoup
+try:
+    from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps
+except ImportError:
+    Image = None
 
 BLOG_ID = "5418993415932482142"
 SITE_URL = "https://news.egyptaway.com"
@@ -176,6 +182,70 @@ def fetch_candidates(done_urls):
     return cands
 
 
+def fetch_source_og_image(gn_link):
+    """Follow Google News redirect / decode link and extract og:image from the news source."""
+    try:
+        r = requests.get(gn_link, headers=UA, timeout=15, allow_redirects=True)
+        html_txt = r.text
+        # Google News JS/meta redirect fallback
+        m_url = re.search(r'data-n-au="([^"]+)"', html_txt) or re.search(r'<a[^>]+href="(https?://(?!news\.google)[^"]+)"', html_txt)
+        target = r.url
+        if "news.google.com" in target and m_url:
+            target = html.unescape(m_url.group(1))
+            r = requests.get(target, headers=UA, timeout=15, allow_redirects=True)
+            html_txt = r.text
+        soup = BeautifulSoup(html_txt, "html.parser")
+        for prop in ("og:image", "twitter:image"):
+            tag = soup.find("meta", property=prop) or soup.find("meta", attrs={"name": prop})
+            if tag and tag.get("content", "").startswith("http"):
+                return tag["content"].strip()
+    except Exception as e:
+        print(f"  [og:image] warning: {e}")
+    return None
+
+
+def brand_and_push_image(src_url, slug):
+    """Download source image, crop 5% edges, resize 1200x675, add transparent watermark, and push to GitHub."""
+    if not Image or not src_url:
+        return src_url
+    try:
+        r = requests.get(src_url, headers=UA, timeout=20)
+        if r.status_code != 200 or len(r.content) < 2000:
+            return src_url
+        im = Image.open(io.BytesIO(r.content)).convert("RGBA")
+        w0, h0 = im.size
+        if w0 > 400 and h0 > 250:
+            im = im.crop((int(w0 * 0.05), int(h0 * 0.05), int(w0 * 0.95), int(h0 * 0.95)))
+        im = ImageOps.fit(im, (1200, 675), centering=(0.5, 0.35), method=Image.Resampling.LANCZOS)
+        rgb = ImageEnhance.Sharpness(ImageEnhance.Contrast(im.convert("RGB")).enhance(1.06)).enhance(1.1)
+        im = rgb.convert("RGBA")
+
+        overlay = Image.new("RGBA", (1200, 675), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(overlay)
+        # Transparent pill watermark in top-left corner
+        draw.rounded_rectangle([(24, 20), (245, 62)], radius=10, fill=(15, 23, 42, 130))
+        draw.text((134, 41), "EGYPTAWAY NEWS", fill=(255, 255, 255, 210), anchor="mm")
+        final_im = Image.alpha_composite(im, overlay).convert("RGB")
+
+        os.makedirs("img", exist_ok=True)
+        fname = f"{slug}.jpg"
+        out_p = os.path.join("img", fname)
+        final_im.save(out_p, "JPEG", quality=88, optimize=True)
+
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            subprocess.run(["git", "config", "user.name", "news-bot"], check=False, capture_output=True)
+            subprocess.run(["git", "config", "user.email", "news-bot@users.noreply.github.com"], check=False, capture_output=True)
+            subprocess.run(["git", "add", out_p], check=False, capture_output=True)
+            subprocess.run(["git", "commit", "-m", f"img: {fname}"], check=False, capture_output=True)
+            subprocess.run(["git", "pull", "--rebase", "--autostash", "origin", "main"], check=False, capture_output=True)
+            subprocess.run(["git", "push", "origin", "main"], check=False, capture_output=True)
+            raw_u = f"https://raw.githubusercontent.com/mohsenxpca/egyptaway-news-bot/main/img/{fname}"
+            return f"https://wsrv.nl/?url={urllib.parse.quote(raw_u, safe='')}&w=1200&output=webp&q=85"
+    except Exception as e:
+        print(f"  [brand_image] warning: {e}")
+    return src_url
+
+
 def rewrite_article(cand):
     prompt = f"""أنت محرر أخبار ورياضة محترف في موقع «إيجبتاوى نيوز». أعد كتابة هذا الخبر بأسلوب صحفي عربي أصلي وجذاب لعام 2026:
 العنوان الأصلي: {cand['title']}
@@ -286,7 +356,9 @@ def main():
         return
 
     art = rewrite_article(cand)
-    img_url = random.choice(FALLBACK_IMGS.get(cand["label"], FALLBACK_IMGS["أخبار"]))
+    slug = re.sub(r"[^a-z0-9-]+", "-", art.get("slug", "news-update").lower()).strip("-") or "egyptaway-news-2026"
+    src_img = fetch_source_og_image(cand["link"]) or random.choice(FALLBACK_IMGS.get(cand["label"], FALLBACK_IMGS["أخبار"]))
+    img_url = brand_and_push_image(src_img, slug)
     faq_html = "".join(
         f'<details style="margin:8px 0;padding:10px;border:1px solid #e2e8f0;border-radius:8px;">'
         f'<summary style="font-weight:700;cursor:pointer;">{html.escape(q["q"])}</summary>'
@@ -299,7 +371,6 @@ def main():
         f'<h3>الأسئلة الشائعة</h3>{faq_html}'
     )
 
-    slug = re.sub(r"[^a-z0-9-]+", "-", art.get("slug", "news-update").lower()).strip("-") or "egyptaway-news-2026"
     d = b_api("POST", f"/blogs/{BLOG_ID}/posts", tok, {"isDraft": "true"}, {"kind": "blogger#post", "title": slug.replace("-", " "), "content": full_html, "labels": [cand["label"]]})
     b_api("POST", f"/blogs/{BLOG_ID}/posts/{d['id']}/publish", tok, {"publishDate": now.isoformat()})
     b_api("PATCH", f"/blogs/{BLOG_ID}/posts/{d['id']}", tok, body={"title": art["title"]})
