@@ -127,7 +127,7 @@ def call_gemini(prompt):
         mr = requests.get("https://generativelanguage.googleapis.com/v1beta/models", headers={"x-goog-api-key": key}, params={"pageSize": 200}, timeout=20)
         if mr.status_code == 200:
             names = [m["name"].split("/", 1)[1] for m in mr.json().get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])]
-            lite = sorted((n for n in names if "flash-lite" in n), reverse=True)
+            lite = sorted((n for n in names if re.fullmatch(r"gemini-[\d.]+-flash-lite", n)), reverse=True)
             flash = sorted((n for n in names if re.fullmatch(r"gemini-[\d.]+-flash", n)), reverse=True)
             models_to_try = lite[:2] + flash[:2]
     except Exception:
