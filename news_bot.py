@@ -88,10 +88,10 @@ def get_ramp_limits(start_date_str, today_str):
     except Exception:
         days = 0
     if days < 7:
-        return 2, 360, f"Week 1 (Day {days+1}): max 2/day, 6h gap"
+        return 5, 180, f"Week 1 (Day {days+1}): max 5/day, 3h gap"
     if days < 14:
-        return 3, 240, f"Week 2 (Day {days+1}): max 3/day, 4h gap"
-    return 5, 180, f"Week 3+ (Day {days+1}): max 5/day, 3h gap"
+        return 8, 120, f"Week 2 (Day {days+1}): max 8/day, 2h gap"
+    return 12, 90, f"Week 3+ (Day {days+1}): max 12/day, 1.5h gap"
 
 
 def blogger_token():
