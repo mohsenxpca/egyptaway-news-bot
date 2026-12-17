@@ -183,22 +183,35 @@ def fetch_candidates(done_urls):
 
 
 def fetch_source_og_image(gn_link):
-    """Follow Google News redirect / decode link and extract og:image from the news source."""
+    """Decode Google News link to real source URL and extract og:image (never Google News logo)."""
     try:
-        r = requests.get(gn_link, headers=UA, timeout=15, allow_redirects=True)
-        html_txt = r.text
-        # Google News JS/meta redirect fallback
-        m_url = re.search(r'data-n-au="([^"]+)"', html_txt) or re.search(r'<a[^>]+href="(https?://(?!news\.google)[^"]+)"', html_txt)
-        target = r.url
-        if "news.google.com" in target and m_url:
-            target = html.unescape(m_url.group(1))
+        target = gn_link
+        if "news.google.com" in gn_link:
+            try:
+                from googlenewsdecoder import new_decoderv1
+                dec = new_decoderv1(gn_link)
+                if dec and dec.get("status") and dec.get("decoded_url"):
+                    target = dec["decoded_url"]
+            except Exception:
+                pass
+        if "news.google.com" in target:
             r = requests.get(target, headers=UA, timeout=15, allow_redirects=True)
-            html_txt = r.text
-        soup = BeautifulSoup(html_txt, "html.parser")
+            m_url = re.search(r'data-n-au="([^"]+)"', r.text) or re.search(r'<a[^>]+href="(https?://(?!news\.google)[^"]+)"', r.text)
+            if "news.google.com" not in r.url:
+                target = r.url
+            elif m_url:
+                target = html.unescape(m_url.group(1))
+        if "news.google.com" in target:
+            return None
+        r = requests.get(target, headers=UA, timeout=15, allow_redirects=True)
+        soup = BeautifulSoup(r.text, "html.parser")
         for prop in ("og:image", "twitter:image"):
             tag = soup.find("meta", property=prop) or soup.find("meta", attrs={"name": prop})
             if tag and tag.get("content", "").startswith("http"):
-                return tag["content"].strip()
+                img_u = tag["content"].strip()
+                if "J6_coFbogxhRI9iM864NL" in img_u or "googleusercontent.com" in img_u:
+                    continue
+                return img_u
     except Exception as e:
         print(f"  [og:image] warning: {e}")
     return None
