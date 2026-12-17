@@ -121,19 +121,39 @@ def call_gemini(prompt):
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
         raise RuntimeError("Missing GEMINI_API_KEY")
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent"
-    r = requests.post(
-        url,
-        headers={"x-goog-api-key": key, "Content-Type": "application/json"},
-        json={
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json", "maxOutputTokens": 4096},
-        },
-        timeout=90,
-    )
-    r.raise_for_status()
-    txt = r.json()["candidates"][0]["content"]["parts"][0]["text"]
-    return json.loads(re.sub(r"^```(?:json)?|```$", "", txt.strip()))
+    # Auto-discover available flash-lite / flash models (avoids 404 on model version updates)
+    models_to_try = []
+    try:
+        mr = requests.get("https://generativelanguage.googleapis.com/v1beta/models", headers={"x-goog-api-key": key}, params={"pageSize": 200}, timeout=20)
+        if mr.status_code == 200:
+            names = [m["name"].split("/", 1)[1] for m in mr.json().get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])]
+            lite = sorted((n for n in names if "flash-lite" in n), reverse=True)
+            flash = sorted((n for n in names if re.fullmatch(r"gemini-[\d.]+-flash", n)), reverse=True)
+            models_to_try = lite[:2] + flash[:2]
+    except Exception:
+        pass
+    if not models_to_try:
+        models_to_try = ["gemini-2.5-flash", "gemini-2.0-flash"]
+
+    last_err = None
+    for model in models_to_try:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        r = requests.post(
+            url,
+            headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+            json={
+                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json", "maxOutputTokens": 4096},
+            },
+            timeout=90,
+        )
+        if r.status_code in (404, 429, 500, 503):
+            last_err = f"{model}: HTTP {r.status_code}"
+            continue
+        r.raise_for_status()
+        txt = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        return json.loads(re.sub(r"^```(?:json)?|```$", "", txt.strip()))
+    raise RuntimeError(f"All Gemini models failed: {last_err}")
 
 
 def fetch_candidates(done_urls):
