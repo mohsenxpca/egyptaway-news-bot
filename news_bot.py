@@ -326,22 +326,24 @@ def main():
     day_cap, min_gap, mode_desc = get_ramp_limits(st.get("start_date", today), today)
     print(f"[{now:%Y-%m-%d %H:%M} Cairo] {mode_desc} | dry={dry}")
 
+    burst_count = max(1, int(os.environ.get("BURST_COUNT", "1") or "1"))
     if not dry:
         tok = blogger_token()
-        live = b_api("GET", f"/blogs/{BLOG_ID}/posts", tok, {"status": "live", "maxResults": 20, "fetchBodies": "false"}).get("items", [])
-        today_posts = [p for p in live if (p.get("published") or "").startswith(today)]
-        if len(today_posts) >= day_cap:
-            print(f"Daily cap reached ({len(today_posts)}/{day_cap}). Exiting cleanly.")
-            return
-        if live:
-            try:
-                last_dt = datetime.datetime.fromisoformat(live[0]["published"].replace("Z", "+00:00")).astimezone(CAIRO)
-                gap = (now - last_dt).total_seconds() / 60.0
-                if gap < min_gap:
-                    print(f"Gradual spacing active ({gap:.0f}m < {min_gap}m). Exiting cleanly.")
-                    return
-            except Exception:
-                pass
+        if burst_count == 1:
+            live = b_api("GET", f"/blogs/{BLOG_ID}/posts", tok, {"status": "live", "maxResults": 20, "fetchBodies": "false"}).get("items", [])
+            today_posts = [p for p in live if (p.get("published") or "").startswith(today)]
+            if len(today_posts) >= day_cap:
+                print(f"Daily cap reached ({len(today_posts)}/{day_cap}). Exiting cleanly.")
+                return
+            if live:
+                try:
+                    last_dt = datetime.datetime.fromisoformat(live[0]["published"].replace("Z", "+00:00")).astimezone(CAIRO)
+                    gap = (now - last_dt).total_seconds() / 60.0
+                    if gap < min_gap:
+                        print(f"Gradual spacing active ({gap:.0f}m < {min_gap}m). Exiting cleanly.")
+                        return
+                except Exception:
+                    pass
 
     done_urls = {d.get("link") for d in st.get("done", [])}
     cands = fetch_candidates(done_urls)
@@ -349,41 +351,45 @@ def main():
         print("No new candidates found.")
         return
 
-    cand = cands[0]
-    print(f"Selected [{cand['label']}]: {cand['title'][:65]}")
-    if dry:
-        print("[DRY RUN] Candidate verified cleanly.")
-        return
+    for idx, cand in enumerate(cands[:burst_count]):
+        print(f"[{idx+1}/{min(burst_count, len(cands))}] Selected [{cand['label']}]: {cand['title'][:65]}")
+        if dry:
+            print("[DRY RUN] Candidate verified cleanly.")
+            continue
 
-    art = rewrite_article(cand)
-    slug = re.sub(r"[^a-z0-9-]+", "-", art.get("slug", "news-update").lower()).strip("-") or "egyptaway-news-2026"
-    src_img = fetch_source_og_image(cand["link"]) or random.choice(FALLBACK_IMGS.get(cand["label"], FALLBACK_IMGS["أخبار"]))
-    img_url = brand_and_push_image(src_img, slug)
-    faq_html = "".join(
-        f'<details style="margin:8px 0;padding:10px;border:1px solid #e2e8f0;border-radius:8px;">'
-        f'<summary style="font-weight:700;cursor:pointer;">{html.escape(q["q"])}</summary>'
-        f'<p style="margin-top:6px;">{html.escape(q["a"])}</p></details>'
-        for q in (art.get("faq") or [])[:4]
-    )
-    full_html = (
-        f'<div class="separator" style="text-align:center;margin:14px 0;"><img src="{img_url}" alt="{html.escape(art["title"])}" width="1200" height="675" style="max-width:100%;height:auto;border-radius:10px;"/></div>\n'
-        f'{art["body"]}\n'
-        f'<h3>الأسئلة الشائعة</h3>{faq_html}'
-    )
+        try:
+            art = rewrite_article(cand)
+            slug = re.sub(r"[^a-z0-9-]+", "-", art.get("slug", "news-update").lower()).strip("-") or f"egyptaway-news-2026-{idx+1}"
+            src_img = fetch_source_og_image(cand["link"]) or random.choice(FALLBACK_IMGS.get(cand["label"], FALLBACK_IMGS["أخبار"]))
+            img_url = brand_and_push_image(src_img, slug)
+            faq_html = "".join(
+                f'<details style="margin:8px 0;padding:10px;border:1px solid #e2e8f0;border-radius:8px;">'
+                f'<summary style="font-weight:700;cursor:pointer;">{html.escape(q["q"])}</summary>'
+                f'<p style="margin-top:6px;">{html.escape(q["a"])}</p></details>'
+                for q in (art.get("faq") or [])[:4]
+            )
+            full_html = (
+                f'<div class="separator" style="text-align:center;margin:14px 0;"><img src="{img_url}" alt="{html.escape(art["title"])}" width="1200" height="675" style="max-width:100%;height:auto;border-radius:10px;"/></div>\n'
+                f'{art["body"]}\n'
+                f'<h3>الأسئلة الشائعة</h3>{faq_html}'
+            )
 
-    d = b_api("POST", f"/blogs/{BLOG_ID}/posts", tok, {"isDraft": "true"}, {"kind": "blogger#post", "title": slug.replace("-", " "), "content": full_html, "labels": [cand["label"]]})
-    b_api("POST", f"/blogs/{BLOG_ID}/posts/{d['id']}/publish", tok, {"publishDate": now.isoformat()})
-    b_api("PATCH", f"/blogs/{BLOG_ID}/posts/{d['id']}", tok, body={"title": art["title"]})
-    post_info = b_api("GET", f"/blogs/{BLOG_ID}/posts/{d['id']}", tok)
-    new_url = post_info.get("url", "")
-    print(f"✅ PUBLISHED on news.egyptaway.com: {new_url} | {art['title']}")
+            pub_dt = (datetime.datetime.now(CAIRO)).isoformat()
+            d = b_api("POST", f"/blogs/{BLOG_ID}/posts", tok, {"isDraft": "true"}, {"kind": "blogger#post", "title": slug.replace("-", " "), "content": full_html, "labels": [cand["label"]]})
+            b_api("POST", f"/blogs/{BLOG_ID}/posts/{d['id']}/publish", tok, {"publishDate": pub_dt})
+            b_api("PATCH", f"/blogs/{BLOG_ID}/posts/{d['id']}", tok, body={"title": art["title"]})
+            post_info = b_api("GET", f"/blogs/{BLOG_ID}/posts/{d['id']}", tok)
+            new_url = post_info.get("url", "")
+            print(f"✅ PUBLISHED on news.egyptaway.com: {new_url} | {art['title']}")
 
-    bk_cnt = inject_backlinks_into_old_posts(tok, new_url, art["title"], cand["label"], st)
-    print(f"Injected internal backlink into {bk_cnt} related old posts.")
+            bk_cnt = inject_backlinks_into_old_posts(tok, new_url, art["title"], cand["label"], st)
+            print(f"Injected internal backlink into {bk_cnt} related old posts.")
 
-    st.setdefault("done", []).append({"link": cand["link"], "url": new_url, "title": art["title"], "date": today})
-    st["done"] = st["done"][-300:]
-    save_state(st)
+            st.setdefault("done", []).append({"link": cand["link"], "url": new_url, "title": art["title"], "date": today})
+            st["done"] = st["done"][-300:]
+            save_state(st)
+        except Exception as exc:
+            print(f"⚠️ Error publishing {cand['title'][:40]}: {exc}")
 
 
 if __name__ == "__main__":

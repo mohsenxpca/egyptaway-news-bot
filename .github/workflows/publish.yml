@@ -8,6 +8,9 @@ on:
       dry_run:
         description: "تجربة بدون نشر (1 = تجربة، 0 = نشر)"
         default: "0"
+      burst_count:
+        description: "عدد الأخبار للنشر الفوري (1 = تلقائي، 12 = دفعة فورية)"
+        default: "1"
 
 permissions:
   contents: write
@@ -19,7 +22,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,6 +32,7 @@ jobs:
       - run: python -u news_bot.py
         env:
           DRY_RUN: ${{ github.event.inputs.dry_run || '0' }}
+          BURST_COUNT: ${{ github.event.inputs.burst_count || '1' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           BLOGGER_CLIENT_ID: ${{ secrets.BLOGGER_CLIENT_ID }}
           BLOGGER_CLIENT_SECRET: ${{ secrets.BLOGGER_CLIENT_SECRET }}
