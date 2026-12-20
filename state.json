@@ -144,6 +144,36 @@
       "url": "https://news.egyptaway.com/2026/12/gold-pound-market-update-egypt.html",
       "title": "الجنيه الذهب يواصل استقراره في الأسواق المصرية خلال تعاملات الأحد",
       "date": "2026-12-20"
+    },
+    {
+      "link": "https://www.almasryalyoum.com/news/details/4442345",
+      "url": "https://news.egyptaway.com/2026/12/gas-odor-clarification-toukh-qalyubia.html",
+      "title": "تطمينات عاجلة لسكان طوخ بشأن رائحة الغاز الطبيعي",
+      "date": "2026-12-20"
+    },
+    {
+      "link": "https://www.almasryalyoum.com/news/details/4442347",
+      "url": "https://news.egyptaway.com/2026/12/sharqia-medical-convoy-free-services.html",
+      "title": "الشرقية تتألق: قافلة طبية مجانية تخدم الآلاف",
+      "date": "2026-12-20"
+    },
+    {
+      "link": "https://www.almasryalyoum.com/news/details/4442344",
+      "url": "https://news.egyptaway.com/2026/12/zamalek-vs-young-africans-security-plan.html",
+      "title": "استنفار أمني وتجهيزات قياسية لقمة الزمالك ويانج أفريكانز",
+      "date": "2026-12-20"
+    },
+    {
+      "link": "https://www.almasryalyoum.com/news/details/4442350",
+      "url": "https://news.egyptaway.com/2026/12/gold-prices-soar-december-2026.html",
+      "title": "الذهب يحلق في الصاغة: عيار 21 يتجاوز 5800 جنيه",
+      "date": "2026-12-20"
+    },
+    {
+      "link": "https://www.almasryalyoum.com/news/details/4442349",
+      "url": "https://news.egyptaway.com/2026/12/mystery-behind-noreen-passing-germany.html",
+      "title": "لغز رحيل نورين: كواليس غامضة تثير الجدل في الجامعة الألمانية",
+      "date": "2026-12-20"
     }
   ],
   "backlinked": {
@@ -180,15 +210,30 @@
     "3112964427979252716": 1,
     "8348252523378641620": 1,
     "2247096821632690830": 2,
-    "8808988548296956058": 1,
+    "8808988548296956058": 2,
     "3654747786563836485": 1,
     "4336148420332901880": 2,
-    "4376537397947431532": 1,
+    "4376537397947431532": 2,
     "3489866095805647481": 1,
     "7592319734209165726": 2,
     "6693532788104646514": 2,
-    "6487249903995315736": 1,
+    "6487249903995315736": 2,
     "6506204503533368131": 2,
-    "4757993333900083688": 1
-  }
+    "4757993333900083688": 2,
+    "4799411549867208475": 1,
+    "4284264953861340355": 1,
+    "7628246605881247025": 1,
+    "2346087444114377888": 2,
+    "8167793134413109147": 1,
+    "8323782032053972943": 1,
+    "2878593857954596764": 2,
+    "4820691612316017725": 1
+  },
+  "used_imgs": [
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2177997.webp",
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2178110.webp",
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2178023.webp",
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2178118.webp",
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2178140.webp"
+  ]
 }
