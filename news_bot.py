@@ -12,6 +12,7 @@ On every new post published:
 import argparse
 import datetime
 import difflib
+import email.utils
 import html
 import json
 import os
@@ -210,28 +211,58 @@ def fetch_yallakora_candidates(done_urls):
             if src and not src.startswith("data:"):
                 img_u = urllib.parse.urljoin(base, src)
         seen.add(m.group(1))
-        out.append({"label": "رياضة", "title": title, "link": link, "img": img_u})
-        if len(out) >= 12:
+        out.append({"id": int(m.group(1)), "label": "رياضة", "title": title, "link": link, "img": img_u, "ts": 0.0, "src": "yallakora"})
+        if len(out) >= 20:
             break
-    return out
+    out.sort(key=lambda x: -x["id"])
+    # Check published time on top 8 newest Yallakora articles so we never post yesterday's news
+    fresh = []
+    now_ts = time.time()
+    for it in out[:8]:
+        try:
+            r = requests.get(it["link"], headers=UA, timeout=12)
+            m_dt = re.search(r'article:published_time["\']\s+content=["\']([^"\']+)["\']', r.text, re.I) or re.search(r'"datePublished"\s*:\s*"([^"]+)"', r.text, re.I)
+            if m_dt:
+                dt = datetime.datetime.fromisoformat(m_dt.group(1).replace("Z", "+00:00"))
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=CAIRO)
+                it["ts"] = dt.timestamp()
+        except Exception:
+            pass
+        if it["ts"] == 0.0:
+            # Estimate slightly behind now only if page blocked pubDate parsing, ranked by ID
+            it["ts"] = now_ts - (len(fresh) * 600 + 3600)
+        fresh.append(it)
+    return fresh
 
 
 def fetch_candidates(done_urls):
     cands = []
-    # 1. Direct Egyptian News RSS (real URLs + real RSS images!)
+    now_ts = time.time()
+    # 1. Direct Egyptian News RSS (real URLs + real RSS images + exact pubDate!)
     for label, rss_url in DIRECT_RSS_FEEDS:
         try:
             r = requests.get(rss_url, headers=UA, timeout=20)
             if r.status_code != 200 or not r.content:
                 continue
             root = ET.fromstring(r.content)
-            for item in root.findall("./channel/item")[:12]:
+            for item in root.findall("./channel/item")[:20]:
                 title = (item.findtext("title") or "").strip()
                 link = (item.findtext("link") or "").strip()
                 if not title or not link or link in done_urls:
                     continue
                 if BANNED_WORDS.search(title):
                     continue
+                ts = 0.0
+                pub_raw = (item.findtext("pubDate") or "").strip()
+                if pub_raw:
+                    try:
+                        dt = email.utils.parsedate_to_datetime(pub_raw)
+                        if dt.tzinfo is None:
+                            dt = dt.replace(tzinfo=datetime.timezone.utc)
+                        ts = dt.timestamp()
+                    except Exception:
+                        pass
                 lbl = label
                 if re.search(r"الذهب|الدولار|البنك|الفائدة|عيار|أسعار\s*العملات|البورصة|التضخم", title):
                     lbl = "اقتصاد"
@@ -253,35 +284,39 @@ def fetch_candidates(done_urls):
                     mm = re.search(r'<img[^>]+src=["\'](https?://[^"\']+)["\']', desc, re.I)
                     if mm:
                         img_u = mm.group(1).strip()
-                cands.append({"label": lbl, "title": title, "link": link, "img": img_u})
+                cands.append({"label": lbl, "title": title, "link": link, "img": img_u, "ts": ts, "src": "rss"})
         except Exception as e:
             print(f"Direct RSS warning ({label} {rss_url[:35]}): {e}")
 
-    # 2. Direct Yallakora Sports scraper
+    # 2. Direct Yallakora Sports scraper (sorted by newest ID + datePublished)
     try:
         cands.extend(fetch_yallakora_candidates(done_urls))
     except Exception as e:
         print(f"Yallakora warning: {e}")
 
-    # 3. Fallback to Google News only if direct feeds returned < 5 candidates
-    if len(cands) < 5:
-        for label, rss_url in FEEDS:
-            try:
-                r = requests.get(rss_url, headers=UA, timeout=20)
-                root = ET.fromstring(r.content)
-                for item in root.findall("./channel/item")[:10]:
-                    title = (item.findtext("title") or "").strip()
-                    link = (item.findtext("link") or "").strip()
-                    if not title or not link or link in done_urls:
-                        continue
-                    if BANNED_WORDS.search(title):
-                        continue
-                    cands.append({"label": label, "title": title, "link": link, "img": ""})
-            except Exception as e:
-                print(f"RSS warning ({label}): {e}")
+    # 3. Filter to FRESH news only (<= 6 hours old; widen to <= 12 hours only if < 3 fresh items)
+    # Never publish yesterday's news!
+    fresh_6h = [c for c in cands if c.get("ts", 0) >= now_ts - 6 * 3600]
+    if len(fresh_6h) >= 3:
+        selected = fresh_6h
+    else:
+        fresh_12h = [c for c in cands if c.get("ts", 0) >= now_ts - 12 * 3600]
+        selected = fresh_12h if fresh_12h else [c for c in cands if c.get("ts", 0) >= now_ts - 24 * 3600]
 
-    random.shuffle(cands)
-    return cands
+    # Deduplicate by link and normalized title so the same story never appears from 2 sections
+    deduped, seen_links, seen_titles = [], set(), set()
+    for c in selected:
+        lk = c.get("link", "").split("#")[0].rstrip("/")
+        tk = re.sub(r"\s+", " ", c.get("title", "")).strip()
+        if lk in seen_links or tk in seen_titles:
+            continue
+        seen_links.add(lk)
+        seen_titles.add(tk)
+        deduped.append(c)
+
+    # Strictly newest-first by exact timestamp (NO random.shuffle!)
+    deduped.sort(key=lambda x: -x.get("ts", 0))
+    return deduped
 
 
 def fetch_source_og_image(gn_link):
@@ -481,7 +516,9 @@ def main():
     for idx, cand in enumerate(cands):
         if published_cnt >= burst_count:
             break
-        print(f"[try {idx+1}/{len(cands)} | pub {published_cnt+1}/{burst_count}] [{cand['label']}]: {cand['title'][:65]}")
+        age_min = int((time.time() - cand["ts"]) / 60) if cand.get("ts") else -1
+        age_str = f"{age_min}m ago" if age_min >= 0 else "unknown"
+        print(f"[try {idx+1}/{len(cands)} | pub {published_cnt+1}/{burst_count}] [{cand['label']}] ({age_str}): {cand['title'][:65]}")
         src_img = (cand.get("img") or "").strip()
         if not src_img or not src_img.startswith("http"):
             src_img = fetch_source_og_image(cand["link"]) or ""
