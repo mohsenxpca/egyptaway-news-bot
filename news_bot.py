@@ -37,6 +37,13 @@ CAIRO = datetime.timezone(datetime.timedelta(hours=2))
 STATE_FILE = "state.json"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"}
 
+DIRECT_RSS_FEEDS = [
+    ("رياضة", "https://www.almasryalyoum.com/rss/rssfeeds?sectionId=8"),
+    ("اقتصاد", "https://www.almasryalyoum.com/rss/rssfeeds?sectionId=4"),
+    ("أخبار", "https://www.almasryalyoum.com/rss/rssfeeds?sectionId=3"),
+]
+
+# Keep Google News only as secondary fallback (if direct RSS returns too few items)
 FEEDS = [
     ("رياضة", "https://news.google.com/rss/search?q=" + urllib.parse.quote("الدوري المصري OR الأهلي OR الزمالك OR محمد صلاح when:1d") + "&hl=ar&gl=EG&ceid=EG:ar"),
     ("أخبار", "https://news.google.com/rss/search?q=" + urllib.parse.quote("أخبار مصر اليوم OR الطقس في مصر OR التعليم OR المترو when:1d") + "&hl=ar&gl=EG&ceid=EG:ar"),
@@ -44,7 +51,7 @@ FEEDS = [
 ]
 
 BANNED_WORDS = re.compile(
-    r"(?:حرب|غارة|قصف|صاروخ|وزير\s*الخارجية|رئيس\s*الجمهورية|انتخابات|برلمان|أغنية|كليب|رقص|مهرجان|مسلسل|فيلم)",
+    r"(?:حرب|غارة|قصف|صاروخ|وزير|رئيس\s*الجمهورية|رئيس\s*الوزراء|مساجين|سجن|انتخابات|برلمان|أغنية|كليب|رقص|مهرجان|مسلسل|فيلم)",
     re.I,
 )
 BANNED_SOURCES = ["يلا كورة", "في الجول", "اليوم السابع", "مصراوي", "القاهرة 24", "الوطن", "المصري اليوم", "صدى البلد", "الدستور", "الشروق"]
@@ -162,22 +169,117 @@ def call_gemini(prompt):
     raise RuntimeError(f"All Gemini models failed: {last_err}")
 
 
+def fetch_yallakora_candidates(done_urls):
+    """Scrape Yallakora homepage directly (same proven pattern as matches-data/news.py)."""
+    out = []
+    base = "https://www.yallakora.com/"
+    proxy = "https://www-yallakora-com.translate.goog/?_x_tr_sl=ar&_x_tr_tl=ar&_x_tr_hl=ar"
+    html_text = ""
+    for target in (base, proxy):
+        try:
+            r = requests.get(target, headers=UA, timeout=25)
+            if r.status_code == 200 and len(r.text) > 1000:
+                html_text = r.text
+                break
+        except Exception:
+            pass
+    if not html_text:
+        return out
+    soup = BeautifulSoup(html_text, "html.parser")
+    seen = set()
+    for a in soup.find_all("a", href=True):
+        href = a["href"].split("#")[0].replace("https://www-yallakora-com.translate.goog", "")
+        href = re.sub(r"\?_x_tr_[^\s\"']*", "", href)
+        m = re.search(r"/news/(\d+)/", href)
+        if not m or m.group(1) in seen:
+            continue
+        link = urllib.parse.urljoin(base, href)
+        if link in done_urls:
+            continue
+        title = (a.get("title") or "").strip()
+        if not title:
+            t = a.find(["h3", "h4", "p"]) or a
+            title = t.get_text(" ", strip=True)
+        title = re.sub(r"\s+", " ", title).strip()
+        if len(title) < 15 or BANNED_WORDS.search(title):
+            continue
+        img_u = ""
+        img = a.find("img")
+        if img:
+            src = (img.get("data-src") or img.get("src") or "").replace("\\", "/").strip()
+            if src and not src.startswith("data:"):
+                img_u = urllib.parse.urljoin(base, src)
+        seen.add(m.group(1))
+        out.append({"label": "رياضة", "title": title, "link": link, "img": img_u})
+        if len(out) >= 12:
+            break
+    return out
+
+
 def fetch_candidates(done_urls):
     cands = []
-    for label, rss_url in FEEDS:
+    # 1. Direct Egyptian News RSS (real URLs + real RSS images!)
+    for label, rss_url in DIRECT_RSS_FEEDS:
         try:
             r = requests.get(rss_url, headers=UA, timeout=20)
+            if r.status_code != 200 or not r.content:
+                continue
             root = ET.fromstring(r.content)
-            for item in root.findall("./channel/item")[:10]:
+            for item in root.findall("./channel/item")[:12]:
                 title = (item.findtext("title") or "").strip()
                 link = (item.findtext("link") or "").strip()
                 if not title or not link or link in done_urls:
                     continue
                 if BANNED_WORDS.search(title):
                     continue
-                cands.append({"label": label, "title": title, "link": link})
+                lbl = label
+                if re.search(r"الذهب|الدولار|البنك|الفائدة|عيار|أسعار\s*العملات|البورصة|التضخم", title):
+                    lbl = "اقتصاد"
+                elif re.search(r"الأهلي|الزمالك|مباراة|الدوري|الكونفدرالية|ريال\s*مدريد|برشلونة|صلاح|الكرة|يلا\s*كورة|بيراميدز|منتخب", title):
+                    lbl = "رياضة"
+                img_u = ""
+                enc = item.find("enclosure")
+                if enc is not None and (enc.get("url") or "").startswith("http"):
+                    img_u = enc.get("url").strip()
+                if not img_u:
+                    for mc in item.iter():
+                        if mc.tag.endswith("content") or mc.tag.endswith("thumbnail"):
+                            u = (mc.get("url") or "").strip()
+                            if u.startswith("http"):
+                                img_u = u
+                                break
+                if not img_u:
+                    desc = item.findtext("description") or ""
+                    mm = re.search(r'<img[^>]+src=["\'](https?://[^"\']+)["\']', desc, re.I)
+                    if mm:
+                        img_u = mm.group(1).strip()
+                cands.append({"label": lbl, "title": title, "link": link, "img": img_u})
         except Exception as e:
-            print(f"RSS warning ({label}): {e}")
+            print(f"Direct RSS warning ({label} {rss_url[:35]}): {e}")
+
+    # 2. Direct Yallakora Sports scraper
+    try:
+        cands.extend(fetch_yallakora_candidates(done_urls))
+    except Exception as e:
+        print(f"Yallakora warning: {e}")
+
+    # 3. Fallback to Google News only if direct feeds returned < 5 candidates
+    if len(cands) < 5:
+        for label, rss_url in FEEDS:
+            try:
+                r = requests.get(rss_url, headers=UA, timeout=20)
+                root = ET.fromstring(r.content)
+                for item in root.findall("./channel/item")[:10]:
+                    title = (item.findtext("title") or "").strip()
+                    link = (item.findtext("link") or "").strip()
+                    if not title or not link or link in done_urls:
+                        continue
+                    if BANNED_WORDS.search(title):
+                        continue
+                    cands.append({"label": label, "title": title, "link": link, "img": ""})
+            except Exception as e:
+                print(f"RSS warning ({label}): {e}")
+
     random.shuffle(cands)
     return cands
 
@@ -218,26 +320,35 @@ def fetch_source_og_image(gn_link):
 
 
 def brand_and_push_image(src_url, slug):
-    """Download source image, crop 5% edges, resize 1200x675, add transparent watermark, and push to GitHub."""
+    """Download source image, apply subtle edit (5% crop + contrast/color/sharpness), add transparent watermark, and push to GitHub."""
     if not Image or not src_url:
-        return src_url
+        return None
     try:
         r = requests.get(src_url, headers=UA, timeout=20)
-        if r.status_code != 200 or len(r.content) < 2000:
-            return src_url
+        if r.status_code != 200 or len(r.content) < 4000:
+            return None
         im = Image.open(io.BytesIO(r.content)).convert("RGBA")
         w0, h0 = im.size
+        if w0 < 350 or h0 < 200:
+            return None
         if w0 > 400 and h0 > 250:
             im = im.crop((int(w0 * 0.05), int(h0 * 0.05), int(w0 * 0.95), int(h0 * 0.95)))
         im = ImageOps.fit(im, (1200, 675), centering=(0.5, 0.35), method=Image.Resampling.LANCZOS)
-        rgb = ImageEnhance.Sharpness(ImageEnhance.Contrast(im.convert("RGB")).enhance(1.06)).enhance(1.1)
+        rgb = im.convert("RGB")
+        rgb = ImageEnhance.Contrast(rgb).enhance(1.06)
+        rgb = ImageEnhance.Color(rgb).enhance(1.05)
+        rgb = ImageEnhance.Sharpness(rgb).enhance(1.1)
         im = rgb.convert("RGBA")
 
         overlay = Image.new("RGBA", (1200, 675), (0, 0, 0, 0))
         draw = ImageDraw.Draw(overlay)
         # Transparent pill watermark in top-left corner
-        draw.rounded_rectangle([(24, 20), (245, 62)], radius=10, fill=(15, 23, 42, 130))
-        draw.text((134, 41), "EGYPTAWAY NEWS", fill=(255, 255, 255, 210), anchor="mm")
+        draw.rounded_rectangle([(24, 20), (268, 66)], radius=10, fill=(11, 36, 71, 135))
+        try:
+            font = ImageFont.load_default(size=22)
+        except TypeError:
+            font = ImageFont.load_default()
+        draw.text((146, 43), "EGYPTAWAY NEWS", fill=(255, 255, 255, 220), font=font, anchor="mm")
         final_im = Image.alpha_composite(im, overlay).convert("RGB")
 
         os.makedirs("img", exist_ok=True)
@@ -254,9 +365,10 @@ def brand_and_push_image(src_url, slug):
             subprocess.run(["git", "push", "origin", "main"], check=False, capture_output=True)
             raw_u = f"https://raw.githubusercontent.com/mohsenxpca/egyptaway-news-bot/main/img/{fname}"
             return f"https://wsrv.nl/?url={urllib.parse.quote(raw_u, safe='')}&w=1200&output=webp&q=85"
+        return out_p
     except Exception as e:
         print(f"  [brand_image] warning: {e}")
-    return src_url
+    return None
 
 
 def rewrite_article(cand):
@@ -364,17 +476,33 @@ def main():
         print("No new candidates found.")
         return
 
-    for idx, cand in enumerate(cands[:burst_count]):
-        print(f"[{idx+1}/{min(burst_count, len(cands))}] Selected [{cand['label']}]: {cand['title'][:65]}")
+    used_imgs = set(st.get("used_imgs", []))
+    published_cnt = 0
+    for idx, cand in enumerate(cands):
+        if published_cnt >= burst_count:
+            break
+        print(f"[try {idx+1}/{len(cands)} | pub {published_cnt+1}/{burst_count}] [{cand['label']}]: {cand['title'][:65]}")
+        src_img = (cand.get("img") or "").strip()
+        if not src_img or not src_img.startswith("http"):
+            src_img = fetch_source_og_image(cand["link"]) or ""
+        if not src_img or "J6_coFbogxhRI9iM864NL" in src_img or "googleusercontent.com" in src_img or "pexels.com" in src_img:
+            print("  [skip] No real source photo found — skipping to avoid generic/repeated stock images.")
+            continue
+        if src_img in used_imgs:
+            print("  [skip] Duplicate source image already used — skipping.")
+            continue
         if dry:
-            print("[DRY RUN] Candidate verified cleanly.")
+            print(f"  [DRY RUN] Real photo verified: {src_img[:90]}")
+            published_cnt += 1
             continue
 
         try:
             art = rewrite_article(cand)
             slug = re.sub(r"[^a-z0-9-]+", "-", art.get("slug", "news-update").lower()).strip("-") or f"egyptaway-news-2026-{idx+1}"
-            src_img = fetch_source_og_image(cand["link"]) or random.choice(FALLBACK_IMGS.get(cand["label"], FALLBACK_IMGS["أخبار"]))
             img_url = brand_and_push_image(src_img, slug)
+            if not img_url:
+                print("  [skip] Source image download/processing failed — skipping candidate.")
+                continue
             faq_html = "".join(
                 f'<details style="margin:8px 0;padding:10px;border:1px solid #e2e8f0;border-radius:8px;">'
                 f'<summary style="font-weight:700;cursor:pointer;">{html.escape(q["q"])}</summary>'
@@ -398,9 +526,13 @@ def main():
             bk_cnt = inject_backlinks_into_old_posts(tok, new_url, art["title"], cand["label"], st)
             print(f"Injected internal backlink into {bk_cnt} related old posts.")
 
+            used_imgs.add(src_img)
+            st.setdefault("used_imgs", []).append(src_img)
+            st["used_imgs"] = st["used_imgs"][-200:]
             st.setdefault("done", []).append({"link": cand["link"], "url": new_url, "title": art["title"], "date": today})
             st["done"] = st["done"][-300:]
             save_state(st)
+            published_cnt += 1
         except Exception as exc:
             print(f"⚠️ Error publishing {cand['title'][:40]}: {exc}")
 
