@@ -406,23 +406,81 @@ def brand_and_push_image(src_url, slug):
     return None
 
 
+EDITORIAL_STYLES = [
+    ("خبر عاجل مباشر (الهرم المقلوب)", "350 إلى 500 كلمة", "ابدأ مباشرة بأهم معلومة في الخبر (من/ماذا/متى/أين)، فقرات قصيرة جداً ومباشرة بأسلوب صحفي مصري حديث، بدون عناوين مبالغ فيها أو مقدمات إنشائية."),
+    ("تقرير إخباري متكامل", "500 إلى 700 كلمة", "مقدمة خبرية واضحة، يليها 2 إلى 3 عناوين فرعية <h2> قصيرة وطبيعية، مع تضمين أهم الأرقام والتفاصيل داخل السياق."),
+    ("ملخص سريع في نقاط + تفاصيل", "400 إلى 600 كلمة", "فقرة تمهيدية قوية من سطرين، ثم قائمة <ul> بأهم 3-4 نقاط في الخبر، يليها شرح التفاصيل والخطوات القادمة."),
+    ("متابعة إخبارية بأسلوب سؤال وجواب", "450 إلى 650 كلمة", "خبر مباشر في أول فقرتين، ثم 2 إلى 3 محاور فرعية تجيب مباشرة على ما يتساءل عنه القارئ العادي."),
+    ("قراءة صحفية هادئة", "450 إلى 650 كلمة", "أسلوب صحفي إنساني متنوع الطول في الفقرات، يركز على تأثير الخبر على القارئ أو الجمهور بدون تكرار أو حشو."),
+]
+
+BYLINES = {
+    "رياضة": ["قسم الرياضة", "محررو الرياضة", "متابعة رياضية"],
+    "اقتصاد": ["قسم الاقتصاد", "محررو الأسواق", "متابعة اقتصادية"],
+    "أخبار": ["قسم الأخبار", "فريق التحرير", "متابعة إخبارية"],
+}
+
+AI_CLICHES = [
+    "يُعد موضوع", "في هذا المقال الشامل", "في عالمنا المتسارع", "مما لا شك فيه",
+    "الجدير بالذكر", "في الختام", "ختاماً", "دليل شامل", "بشكل احترافي",
+]
+
+
+def fetch_source_facts(url):
+    """Extract plain factual paragraphs from source article strictly for fact-grounding (not verbatim copying)."""
+    try:
+        r = requests.get(url, headers=UA, timeout=15, allow_redirects=True)
+        if r.status_code != 200 or not r.text:
+            return ""
+        soup = BeautifulSoup(r.text, "html.parser")
+        for tag in soup(["script", "style", "nav", "header", "footer", "aside", "form", "noscript"]):
+            tag.decompose()
+        paras = []
+        for p in soup.find_all("p"):
+            txt = re.sub(r"\s+", " ", p.get_text(" ", strip=True)).strip()
+            if len(txt) < 40 or len(txt) > 600:
+                continue
+            if any(bad in txt for bad in ("تابعوا", "اشتركوا", "حقوق النشر", "جميع الحقوق", "اقرأ أيضاً", "شارك الخبر")):
+                continue
+            paras.append(txt)
+            if sum(len(x) for x in paras) >= 2200:
+                break
+        return "\n".join(paras)[:2400]
+    except Exception:
+        return ""
+
+
 def rewrite_article(cand):
-    prompt = f"""أنت محرر أخبار ورياضة محترف في موقع «إيجبتاوى نيوز». أعد كتابة هذا الخبر بأسلوب صحفي عربي أصلي وجذاب لعام 2026:
+    facts = fetch_source_facts(cand.get("link", ""))
+    style_name, word_range, style_guide = random.choice(EDITORIAL_STYLES)
+    byline = random.choice(BYLINES.get(cand["label"], ["فريق التحرير"]))
+    include_faq = random.random() < 0.4
+    facts_block = f"\n\nالحقائق والبيانات المستخرجة من الخبر (استخدم الأرقام والأسماء والتواريخ كما هي بدون اختراع، وأعد الصياغة بالكامل بأسلوبنا الخاص ولا تنسخ جملاً حرفياً):\n{facts}" if facts else ""
+    prompt = f"""أنت صحفي مصري محترف تكتب لموقع «إيجبتاوى نيوز» بأسلوب بشري طبيعي تماماً (كأن صحفياً حقيقياً كتبه من داخل صالة التحرير).
 العنوان الأصلي: {cand['title']}
 القسم: {cand['label']}
+الأسلوب المطلوب لهذا الخبر تحديداً: {style_name}
+توجيه البنية: {style_guide}
+الطول الطبيعي: {word_range}{facts_block}
 
-الشروط الصارمة:
-- طول المقال لا يقل عن 700 كلمة عربية مقسمة إلى 4-5 عناوين فرعية <h2> وفقرات قصيرة.
-- ممنوع ذكر اسم أي موقع إخباري أو قناة كمصدر، وممنوع السياسة أو الحروب أو الفن.
+قواعد صارمة:
+- ممنوع تماماً نسخ الجمل حرفياً من المصدر؛ اكتب صياغة صحفية أصلية 100% تعتمد على نفس الحقائق والأرقام فقط.
+- ممنوع ذكر اسم أي موقع أو قناة أو جريدة كمصدر، وممنوع السياسة أو الحروب أو الفن.
+- ممنوع الكليشيهات الآلية مثل: {"، ".join(AI_CLICHES)}.
+- نوّع في طول الجمل والفقرات بشكل بشري طبيعي، ولا تخترع أي رقم أو تصريح غير موجود في البيانات.
 - أرجع JSON صالح فقط:
 {{
-  "title": "عنوان عربي جذاب أقل من 68 حرفاً",
+  "title": "عنوان صحفي مباشر وجذاب أقل من 68 حرفاً بدون مبالغة",
   "slug": "english-slug-3-to-6-words",
-  "desc": "وصف ميتا دقيق من 140 إلى 158 حرفاً",
-  "body": "<h2>...</h2><p>...</p>...",
-  "faq": [{{"q": "سؤال 1؟", "a": "إجابة."}}, {{"q": "سؤال 2؟", "a": "إجابة."}}, {{"q": "سؤال 3؟", "a": "إجابة."}}]
+  "desc": "وصف ميتا طبيعي من 135 إلى 158 حرفاً",
+  "body": "<p>...</p>...",
+  "faq": { '[{"q": "سؤال طبيعي؟", "a": "إجابة مختصرة."}]' if include_faq else '[]' }
 }}"""
     art = call_gemini(prompt)
+    art["byline"] = byline
+    art["style"] = style_name
+    if not include_faq:
+        art["faq"] = []
     for b in BANNED_SOURCES:
         art["body"] = art.get("body", "").replace(b, "مصادر مطلعة")
         art["title"] = art.get("title", "").replace(b, "")
@@ -546,10 +604,11 @@ def main():
                 f'<p style="margin-top:6px;">{html.escape(q["a"])}</p></details>'
                 for q in (art.get("faq") or [])[:4]
             )
+            faq_block = f'<h3>الأسئلة الشائعة</h3>{faq_html}' if faq_html else ''
+            byline_html = f'<p style="font-size:13px;color:#64748b;margin:6px 0 14px;">كتب: <strong>{html.escape(art.get("byline", "فريق التحرير"))}</strong></p>'
             full_html = (
                 f'<div class="separator" style="text-align:center;margin:14px 0;"><img src="{img_url}" alt="{html.escape(art["title"])}" width="1200" height="675" style="max-width:100%;height:auto;border-radius:10px;"/></div>\n'
-                f'{art["body"]}\n'
-                f'<h3>الأسئلة الشائعة</h3>{faq_html}'
+                f'{byline_html}\n{art["body"]}\n{faq_block}'
             )
 
             pub_dt = (datetime.datetime.now(CAIRO)).isoformat()
