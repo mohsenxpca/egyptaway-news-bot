@@ -204,6 +204,12 @@
       "url": "https://news.egyptaway.com/2026/12/zamalek-talaea-el-gaish-egyptian-league.html",
       "title": "الزمالك يستضيف طلائع الجيش لإنقاذ مشواره بالدوري",
       "date": "2026-12-23"
+    },
+    {
+      "link": "https://www.yallakora.com/egyptian-league/3031/news/579149/%d9%85%d9%84%d9%81-%d9%8a%d9%84%d8%a7-%d9%83%d9%88%d8%b1%d8%a9-%d8%a7%d9%84%d8%a3%d9%87%d9%84%d9%8a-%d9%8a%d8%ac%d8%af%d8%af-%d9%84%d9%87%d8%a7%d9%86%d9%8a-%d8%aa%d8%ac%d9%85%d9%8a%d8%af-%d9%88%d8%a7%d8%b3%d8%aa%d9%82%d8%a7%d9%84%d8%a9-%d8%a7%d9%84%d8%b5%d8%a8%d8%a7%d8%ad%d9%8a-%d9%88%d9%81%d9%8a%d9%81%d8%a7-%d9%8a%d9%86%d8%b5%d9%81-%d8%b5%d9%84%d8%a7%d8%ad",
+      "url": "https://news.egyptaway.com/2026/12/sports-roundup-tuesday-highlights.html",
+      "title": "أبرز ملفات الثلاثاء: تجديد هاني للأهلي وإنصاف فيفا لصلاح",
+      "date": "2026-12-23"
     }
   ],
   "backlinked": {
@@ -263,8 +269,9 @@
     "1452359047076317605": 2,
     "5450496349780502979": 2,
     "5916775687730777843": 2,
-    "182093589873291998": 1,
-    "9048906727765380780": 1
+    "182093589873291998": 2,
+    "9048906727765380780": 2,
+    "3063556001017098908": 1
   },
   "used_imgs": [
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2177997.webp",
@@ -276,6 +283,7 @@
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/21/2182939.webp",
     "https://mediayk.gemini.media/img/yallakora/wide/2026/10/7/1-97-2026_10_7_18_39.webp",
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/22/2184153.webp",
-    "https://mediayk.gemini.media/img/yallakora/wide/2026/11/28/422026_11_28_20_17.webp"
+    "https://mediayk.gemini.media/img/yallakora/wide/2026/11/28/422026_11_28_20_17.webp",
+    "https://mediayk.gemini.media/img/yallakora/wide/2026/12/23/new-project-2026-12-23t023545-7932026_12_23_2_36.webp"
   ]
 }
