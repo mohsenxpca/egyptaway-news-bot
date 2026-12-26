@@ -246,6 +246,12 @@
       "url": "https://news.egyptaway.com/2026/12/zamalek-board-meeting-postponed.html",
       "title": "تأجيل اجتماع مجلس إدارة الزمالك 24 ساعة بسبب حسين لبيب",
       "date": "2026-12-26"
+    },
+    {
+      "link": "https://www.yallakora.com/egyptian-super-cup/3067/news/579690/%d8%b3%d8%a8%d8%a8%d8%a7%d9%86-%d9%88%d8%a3%d8%b3%d8%a6%d9%84%d8%a9-%d8%a8%d9%84%d8%a7-%d8%a5%d8%ac%d8%a7%d8%a8%d8%a7%d8%aa-%d9%85%d8%b5%d8%af%d8%b1-%d9%8a%d9%83%d8%b4%d9%81-%d9%84%d9%8a%d9%84%d8%a7-%d9%83%d9%88%d8%b1%d8%a9-%d8%b3%d8%b1-%d8%a7%d8%b9%d8%aa%d8%b0%d8%a7%d8%b1-%d8%a7%d9%84%d8%a3%d9%87%d9%84%d9%8a-%d8%b9%d9%86-%d8%a7%d9%84%d8%b3%d9%88%d8%a8%d8%b1",
+      "url": "https://news.egyptaway.com/2026/12/ahly-withdraws-from-egyptian-super-cup.html",
+      "title": "كواليس اعتذار الأهلي عن السوبر المصري وأسباب القرار",
+      "date": "2026-12-26"
     }
   ],
   "backlinked": {
@@ -313,8 +319,9 @@
     "3682136251046013465": 2,
     "1823693862386631966": 2,
     "8392302514499652600": 2,
-    "7783958755283022203": 1,
-    "6321895077660487057": 1
+    "7783958755283022203": 2,
+    "6321895077660487057": 2,
+    "7911386191622754983": 1
   },
   "used_imgs": [
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2177997.webp",
@@ -333,6 +340,7 @@
     "https://mediayk.gemini.media/img/yallakora/wide/2026/10/14/e4dda893-a374-4824-baeb-9ce6424aa481-easy-resize-com2026_10_14_12_33.webp",
     "https://mediayk.gemini.media/img/yallakora/wide/2026/12/25/937813646-1152483010885490-6646573083486485356-n-easy-resize-com2026_12_25_10_55.webp",
     "https://mediayk.gemini.media/img/yallakora/wide/2026/11/11/screenshot-2026-11-11-212205-easy-resize-com2026_11_11_21_21.webp",
-    "https://mediayk.gemini.media/img/yallakora/wide/2026/8/10/8182026_8_10_21_0.webp"
+    "https://mediayk.gemini.media/img/yallakora/wide/2026/8/10/8182026_8_10_21_0.webp",
+    "https://mediayk.gemini.media/img/yallakora/wide/2026/12/6/الأهلي2026_12_6_21_8.webp"
   ]
 }
