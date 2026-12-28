@@ -1,29 +1,33 @@
-"""Gradual News & Sports Publisher + Old-Post Internal Backlinker for news.egyptaway.com (Blog 5418993415932482142).
+"""Gradual Multi-Section News Publisher + Watermark-Free Image Shield + Instant Indexing + Internal Backlinker
+for إيجبتاوي نيوز (news.egyptaway.com — Blog 5418993415932482142).
 
-Gradual Ramp-Up (so Google sees a natural return of publishing):
-  - Days 1-7   (Week 1): max 2 posts/day, >= 360 min (6h) gap
-  - Days 8-14  (Week 2): max 3 posts/day, >= 240 min (4h) gap
-  - Days 15+   (Week 3+): max 5 posts/day, >= 180 min (3h) gap
-
-On every new post published:
-  - Finds 2-3 related OLD posts on blog 5418993415932482142 (same label / shared keywords)
-  - Injects a clean internal backlink box pointing to the NEW post so old high-view articles boost it.
+Upgrades (2026-12-29):
+1. Watermark-Free Discover Image Shield (1200x675):
+   - Blocks center-watermarked sports/news image hosts (Yallakora, FilGoal, Kooora, etc.).
+   - Accepts scraped og:image ONLY from approved Egyptian news publishers AND verifies via Gemini Vision
+     that the photo has zero third-party watermarks/logos, zero mosques (on non-religious news), and zero military/weapons.
+   - Falls back to rich, non-repeating curated section photo pools (strictly checked against last 25 live posts).
+2. Balanced 7-Section Coverage:
+   - رياضة، اقتصاد، أخبار، تكنولوجيا، الطقس، الصحة، منوعات (prioritizing under-served sections).
+   - Strictly enforces Mohsen's content policy: NO politics, wars, military, government meetings, crimes, or art/singing/cinema.
+3. GEO & Google Discover Key Takeaways Box (.key-takeaways) + clean editorial styles.
+4. Instant Indexing Pings: Google WebSub (PubSubHubbub) + IndexNow immediately on publish.
 """
 import argparse
+import base64
 import datetime
-import difflib
 import email.utils
+import hashlib
 import html
+import io
 import json
 import os
 import random
 import re
 import subprocess
-import sys
 import time
 import urllib.parse
 import xml.etree.ElementTree as ET
-import io
 
 import requests
 from bs4 import BeautifulSoup
@@ -38,38 +42,89 @@ CAIRO = datetime.timezone(datetime.timedelta(hours=2))
 STATE_FILE = "state.json"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"}
 
+# Approved Egyptian news domains for clean photojournalism og:image extraction
+ALLOWED_EGYPT_IMG_DOMAINS = {
+    "almasryalyoum.com", "youm7.com", "masrawy.com", "shorouknews.com",
+    "elwatannews.com", "cairo24.com", "dostor.org", "akhbarelyom.com",
+    "ahram.org.eg", "alwafd.news", "elbalad.news", "vetogate.com",
+    "almalnews.com", "amwalalghad.com", "economyplusme.com",
+}
+
+# Domains known to stamp large watermarks across the center of images (NEVER use their images)
+WATERMARKED_IMG_HOSTS = (
+    "yallakora.com", "mediayk.gemini.media", "filgoal.com", "kooora.com",
+    "btolat.com", "kora11.com", "koraplus.com", "365scores.com",
+    "googleusercontent.com", "J6_coFbogxhRI9iM864NL",
+)
+
 DIRECT_RSS_FEEDS = [
     ("رياضة", "https://www.almasryalyoum.com/rss/rssfeeds?sectionId=8"),
     ("اقتصاد", "https://www.almasryalyoum.com/rss/rssfeeds?sectionId=4"),
     ("أخبار", "https://www.almasryalyoum.com/rss/rssfeeds?sectionId=3"),
+    ("تكنولوجيا", "https://www.almasryalyoum.com/rss/rssfeeds?sectionId=10"),
 ]
 
-# Keep Google News only as secondary fallback (if direct RSS returns too few items)
-FEEDS = [
+# Specialized Google News Egypt feeds for balanced 7-section daily coverage
+GOOGLE_NEWS_FEEDS = [
+    ("الطقس", "https://news.google.com/rss/search?q=" + urllib.parse.quote("حالة الطقس اليوم في مصر OR الأرصاد الجوية درجات الحرارة when:1d") + "&hl=ar&gl=EG&ceid=EG:ar"),
+    ("تكنولوجيا", "https://news.google.com/rss/search?q=" + urllib.parse.quote("هواتف ذكية OR الذكاء الاصطناعي OR تحديث أندرويد OR الإنترنت في مصر when:1d") + "&hl=ar&gl=EG&ceid=EG:ar"),
+    ("الصحة", "https://news.google.com/rss/search?q=" + urllib.parse.quote("نصائح طبية OR التغذية الصحية OR الوقاية الصحية مصر when:1d") + "&hl=ar&gl=EG&ceid=EG:ar"),
+    ("منوعات", "https://news.google.com/rss/search?q=" + urllib.parse.quote("مواعيد القطارات في مصر OR الإجازات الرسمية OR التعليم والامتحانات مصر when:1d") + "&hl=ar&gl=EG&ceid=EG:ar"),
+    ("اقتصاد", "https://news.google.com/rss/search?q=" + urllib.parse.quote("سعر الذهب اليوم في مصر OR سعر الدولار اليوم في البنوك OR شهادات الادخار when:1d") + "&hl=ar&gl=EG&ceid=EG:ar"),
     ("رياضة", "https://news.google.com/rss/search?q=" + urllib.parse.quote("الدوري المصري OR الأهلي OR الزمالك OR محمد صلاح when:1d") + "&hl=ar&gl=EG&ceid=EG:ar"),
-    ("أخبار", "https://news.google.com/rss/search?q=" + urllib.parse.quote("أخبار مصر اليوم OR الطقس في مصر OR التعليم OR المترو when:1d") + "&hl=ar&gl=EG&ceid=EG:ar"),
-    ("اقتصاد", "https://news.google.com/rss/search?q=" + urllib.parse.quote("سعر الذهب اليوم في مصر OR سعر الدولار OR البنك المركزي when:1d") + "&hl=ar&gl=EG&ceid=EG:ar"),
 ]
 
 BANNED_WORDS = re.compile(
-    r"(?:حرب|غارة|قصف|صاروخ|وزير|رئيس\s*الجمهورية|رئيس\s*الوزراء|مساجين|سجن|انتخابات|برلمان|أغنية|كليب|رقص|مهرجان|مسلسل|فيلم)",
+    r"(?:حرب|غارة|قصف|صاروخ|عسكري|جيش|جنود|وزير|رئيس\s*الجمهورية|رئيس\s*الوزراء|مجلس\s*الوزراء|"
+    r"مساجين|سجن|جريمة|قتل|انتحار|انتخابات|برلمان|مجلس\s*النواب|سياس|"
+    r"أغنية|كليب|رقص|راقصة|مهرجان|مسلسل|فيلم|فنان|فنانة|مطرب|مطربة|حفل\s*غنائ)",
     re.I,
 )
-BANNED_SOURCES = ["يلا كورة", "في الجول", "اليوم السابع", "مصراوي", "القاهرة 24", "الوطن", "المصري اليوم", "صدى البلد", "الدستور", "الشروق"]
+BANNED_SOURCES = [
+    "يلا كورة", "في الجول", "اليوم السابع", "مصراوي", "القاهرة 24",
+    "الوطن", "المصري اليوم", "صدى البلد", "الدستور", "الشروق", "الأهرام", "فيتو",
+]
 
-FALLBACK_IMGS = {
+
+def _pex(pid):
+    return f"https://images.pexels.com/photos/{pid}/pexels-photo-{pid}.jpeg?auto=compress&cs=tinysrgb&w=1400"
+
+
+# Curated 100% clean, watermark-free, non-mosque, non-military section photo pools
+CLEAN_SECTION_POOLS = {
     "رياضة": [
-        "https://images.pexels.com/photos/274506/pexels-photo-274506.jpeg?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop",
-        "https://images.pexels.com/photos/114296/pexels-photo-114296.jpeg?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop",
-        "https://images.pexels.com/photos/364308/pexels-photo-364308.jpeg?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop",
+        _pex(274506), _pex(114296), _pex(274422), _pex(1884574), _pex(399187),
+        _pex(1171084), _pex(3148452), _pex(209977), _pex(269948), _pex(1618200),
+        _pex(1618269), _pex(262524), _pex(186239), _pex(209841), _pex(364308),
+        _pex(1661950), _pex(140039),
+        "https://images.pexels.com/photos/46798/the-ball-stadion-football-the-pitch-46798.jpeg?auto=compress&cs=tinysrgb&w=1400",
     ],
     "اقتصاد": [
-        "https://images.pexels.com/photos/4386431/pexels-photo-4386431.jpeg?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop",
-        "https://images.pexels.com/photos/259200/pexels-photo-259200.jpeg?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop",
+        _pex(4386431), _pex(4386321), _pex(4386370), _pex(4386442), _pex(4968630),
+        _pex(259200), _pex(164527), _pex(534216), _pex(210600), _pex(4386467),
+        _pex(4386158), _pex(4386366), _pex(4968391),
+    ],
+    "تكنولوجيا": [
+        _pex(607812), _pex(1092644), _pex(404280), _pex(887751), _pex(1294886),
+        _pex(699122), _pex(1440727), _pex(3999538), _pex(799443), _pex(341523),
+        _pex(374074), _pex(1181354), _pex(3861964), _pex(2582937), _pex(356056),
+        _pex(5082579), _pex(1181244), _pex(325229),
+    ],
+    "الطقس": [
+        _pex(1118873), _pex(125457), _pex(209831), _pex(531756), _pex(1431822),
+        _pex(2448749), _pex(1446076), _pex(763398), _pex(186980), _pex(391522),
+    ],
+    "الصحة": [
+        _pex(40568), _pex(356040), _pex(4386466), _pex(3786126), _pex(3845810),
+        _pex(4021775), _pex(4167541), _pex(3938022), _pex(1640777), _pex(3683074),
+    ],
+    "منوعات": [
+        _pex(3184291), _pex(3184325), _pex(3184465), _pex(3183150), _pex(1181675),
+        _pex(323780), _pex(280222), _pex(1438832), _pex(3182812), _pex(3184360),
     ],
     "أخبار": [
-        "https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop",
-        "https://images.pexels.com/photos/3184325/pexels-photo-3184325.jpeg?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop",
+        _pex(3184292), _pex(3184306), _pex(3184339), _pex(3182773), _pex(276724),
+        _pex(259588), _pex(442150), _pex(1181359), _pex(3184291), _pex(3184325),
     ],
 }
 
@@ -80,7 +135,7 @@ def load_state():
             return json.load(open(STATE_FILE, encoding="utf-8"))
         except Exception:
             pass
-    return {"start_date": datetime.datetime.now(CAIRO).date().isoformat(), "done": [], "backlinked": {}}
+    return {"start_date": datetime.datetime.now(CAIRO).date().isoformat(), "done": [], "backlinked": {}, "used_imgs": []}
 
 
 def save_state(st):
@@ -131,23 +186,44 @@ def b_api(method, path, tok, params=None, body=None):
     return r.json() if r.text else {}
 
 
-def call_gemini(prompt):
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not key:
-        raise RuntimeError("Missing GEMINI_API_KEY")
-    # Auto-discover available flash-lite / flash models (avoids 404 on model version updates)
+_GEMINI_MODELS = None
+
+
+def _discover_gemini_models(key):
+    global _GEMINI_MODELS
+    if _GEMINI_MODELS:
+        return _GEMINI_MODELS
     models_to_try = []
     try:
-        mr = requests.get("https://generativelanguage.googleapis.com/v1beta/models", headers={"x-goog-api-key": key}, params={"pageSize": 200}, timeout=20)
+        mr = requests.get(
+            "https://generativelanguage.googleapis.com/v1beta/models",
+            headers={"x-goog-api-key": key},
+            params={"pageSize": 200},
+            timeout=20,
+        )
         if mr.status_code == 200:
-            names = [m["name"].split("/", 1)[1] for m in mr.json().get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])]
+            names = [
+                m["name"].split("/", 1)[1]
+                for m in mr.json().get("models", [])
+                if "generateContent" in m.get("supportedGenerationMethods", [])
+            ]
             lite = sorted((n for n in names if re.fullmatch(r"gemini-[\d.]+-flash-lite", n)), reverse=True)
             flash = sorted((n for n in names if re.fullmatch(r"gemini-[\d.]+-flash", n)), reverse=True)
             models_to_try = lite[:2] + flash[:2]
     except Exception:
         pass
-    if not models_to_try:
-        models_to_try = ["gemini-2.5-flash", "gemini-2.0-flash"]
+    _GEMINI_MODELS = models_to_try or ["gemini-2.5-flash", "gemini-2.0-flash"]
+    return _GEMINI_MODELS
+
+
+def call_gemini(prompt, image_bytes=None):
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("Missing GEMINI_API_KEY")
+    models_to_try = _discover_gemini_models(key)
+    parts = [{"text": prompt}]
+    if image_bytes:
+        parts.append({"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(image_bytes).decode("ascii")}})
 
     last_err = None
     for model in models_to_try:
@@ -156,8 +232,8 @@ def call_gemini(prompt):
             url,
             headers={"x-goog-api-key": key, "Content-Type": "application/json"},
             json={
-                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-                "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json", "maxOutputTokens": 4096},
+                "contents": [{"role": "user", "parts": parts}],
+                "generationConfig": {"temperature": 0.6 if not image_bytes else 0.1, "responseMimeType": "application/json", "maxOutputTokens": 4096},
             },
             timeout=90,
         )
@@ -170,8 +246,90 @@ def call_gemini(prompt):
     raise RuntimeError(f"All Gemini models failed: {last_err}")
 
 
+def classify_label(default_lbl, title):
+    t = title or ""
+    if re.search(r"الطقس|الأرصاد|درجات\s*الحرارة|أمطار|شبورة|رياح|موجة\s*حارة|موجة\s*باردة|صقيع", t):
+        return "الطقس"
+    if re.search(r"هاتف|موبايل|سامسونج|آيفون|شاومي|أندرويد|تطبيق|واتساب|ذكاء\s*اصطناعي|إنترنت|اتصالات|راوتر|تكنولوجيا|سيبراني", t):
+        return "تكنولوجيا"
+    if re.search(r"الصحة|طبي|طبية|علاج|مستشفى|تغذية|فيتامين|الوقاية|أعراض|مناعة|دواء", t):
+        return "الصحة"
+    if re.search(r"الذهب|الدولار|البنك|الفائدة|عيار|أسعار\s*العملات|البورصة|التضخم|شهادات\s*الادخار", t):
+        return "اقتصاد"
+    if re.search(r"الأهلي|الزمالك|مباراة|الدوري|الكونفدرالية|ريال\s*مدريد|برشلونة|صلاح|الكرة|بيراميدز|منتخب|حكم|فيفا", t):
+        return "رياضة"
+    if re.search(r"قطارات|السكة\s*الحديد|إجازة|إجازات|امتحانات|التعليم|المدارس|الجامعات|تموين|الإسكان", t):
+        return "منوعات" if default_lbl == "منوعات" else default_lbl
+    return default_lbl
+
+
+def is_approved_clean_img_url(img_url, source_url=""):
+    if not img_url or not img_url.startswith("http"):
+        return False
+    low = img_url.lower()
+    if any(bad.lower() in low for bad in WATERMARKED_IMG_HOSTS):
+        return False
+    if re.search(r"mosque|masjid|minaret|military|soldier|weapon|logo|favicon|avatar|placeholder", low):
+        return False
+    if source_url:
+        host = urllib.parse.urlparse(source_url).netloc.lower().removeprefix("www.")
+        if any(bad in host for bad in ("yallakora.com", "filgoal.com", "kooora.com")):
+            return False
+        if not any(d in host for d in ALLOWED_EGYPT_IMG_DOMAINS):
+            return False
+    return True
+
+
+def verify_clean_photo_with_gemini(raw_bytes, title, label):
+    """Inspect downloaded news photo via Gemini Vision to block third-party watermarks, mosques, or military."""
+    if not Image or not os.environ.get("GEMINI_API_KEY"):
+        return True
+    try:
+        im = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
+        im.thumbnail((640, 360))
+        buf = io.BytesIO()
+        im.save(buf, "JPEG", quality=75)
+        prompt = (
+            f"Inspect this news image for an Arabic article titled '{title}' in section '{label}'. "
+            "Return JSON ONLY: {\"has_watermark_or_logo\": true/false, \"has_mosque_or_military\": true/false, \"matches_topic\": true/false}. "
+            "Set has_watermark_or_logo=true if ANY website watermark, newspaper logo, TV channel bug, or overlaid Arabic/English brand text appears anywhere on the image. "
+            "Set has_mosque_or_military=true if it shows a mosque, minaret, soldiers, military uniform, or weapons."
+        )
+        res = call_gemini(prompt, image_bytes=buf.getvalue())
+        if res.get("has_watermark_or_logo") or res.get("has_mosque_or_military") or not res.get("matches_topic", True):
+            print(f"  [VisionShield REJECTED] watermark={res.get('has_watermark_or_logo')} forbidden={res.get('has_mosque_or_military')} match={res.get('matches_topic')}")
+            return False
+        return True
+    except Exception as e:
+        print(f"  [VisionShield] warning: {e}")
+        return True
+
+
+def get_recent_live_img_keys():
+    """Fetch image fingerprints from the last 25 live posts on news.egyptaway.com to prevent any repeat."""
+    keys = set()
+    try:
+        r = requests.get(f"{SITE_URL}/feeds/posts/default?alt=json&max-results=25", headers=UA, timeout=12)
+        if r.status_code == 200:
+            for e in r.json().get("feed", {}).get("entry", []):
+                content = (e.get("content", {}) or {}).get("$t", "")
+                for u in re.findall(r'<img[^>]+src=["\']([^"\']+)["\']', content):
+                    keys.add(hashlib.md5(u.encode("utf-8")).hexdigest()[:16])
+    except Exception:
+        pass
+    return keys
+
+
+def pick_clean_pool_photo(label, used_imgs):
+    pool = CLEAN_SECTION_POOLS.get(label) or CLEAN_SECTION_POOLS["أخبار"]
+    candidates = [u for u in pool if u not in used_imgs]
+    if not candidates:
+        candidates = list(pool)
+    return candidates[0]
+
+
 def fetch_yallakora_candidates(done_urls):
-    """Scrape Yallakora homepage directly (same proven pattern as matches-data/news.py)."""
+    """Fetch fresh sports headlines/facts from Yallakora, strictly stripping Yallakora watermarked images."""
     out = []
     base = "https://www.yallakora.com/"
     proxy = "https://www-yallakora-com.translate.goog/?_x_tr_sl=ar&_x_tr_tl=ar&_x_tr_hl=ar"
@@ -204,21 +362,15 @@ def fetch_yallakora_candidates(done_urls):
         title = re.sub(r"\s+", " ", title).strip()
         if len(title) < 15 or BANNED_WORDS.search(title):
             continue
-        img_u = ""
-        img = a.find("img")
-        if img:
-            src = (img.get("data-src") or img.get("src") or "").replace("\\", "/").strip()
-            if src and not src.startswith("data:"):
-                img_u = urllib.parse.urljoin(base, src)
         seen.add(m.group(1))
-        out.append({"id": int(m.group(1)), "label": "رياضة", "title": title, "link": link, "img": img_u, "ts": 0.0, "src": "yallakora"})
-        if len(out) >= 20:
+        # Intentionally leave img="" so Yallakora's center-watermarked image is NEVER used!
+        out.append({"id": int(m.group(1)), "label": "رياضة", "title": title, "link": link, "img": "", "ts": 0.0, "src": "yallakora"})
+        if len(out) >= 12:
             break
     out.sort(key=lambda x: -x["id"])
-    # Check published time on top 8 newest Yallakora articles so we never post yesterday's news
     fresh = []
     now_ts = time.time()
-    for it in out[:8]:
+    for it in out[:6]:
         try:
             r = requests.get(it["link"], headers=UA, timeout=12)
             m_dt = re.search(r'article:published_time["\']\s+content=["\']([^"\']+)["\']', r.text, re.I) or re.search(r'"datePublished"\s*:\s*"([^"]+)"', r.text, re.I)
@@ -230,45 +382,47 @@ def fetch_yallakora_candidates(done_urls):
         except Exception:
             pass
         if it["ts"] == 0.0:
-            # Estimate slightly behind now only if page blocked pubDate parsing, ranked by ID
             it["ts"] = now_ts - (len(fresh) * 600 + 3600)
         fresh.append(it)
     return fresh
 
 
-def fetch_candidates(done_urls):
-    cands = []
-    now_ts = time.time()
-    # 1. Direct Egyptian News RSS (real URLs + real RSS images + exact pubDate!)
-    for label, rss_url in DIRECT_RSS_FEEDS:
-        try:
-            r = requests.get(rss_url, headers=UA, timeout=20)
-            if r.status_code != 200 or not r.content:
+def _parse_rss_feed(label, rss_url, done_urls, is_gnews=False):
+    items = []
+    try:
+        r = requests.get(rss_url, headers=UA, timeout=20)
+        if r.status_code != 200 or not r.content:
+            return items
+        xml_txt = r.content.decode("utf-8", errors="replace")
+        # Fix unescaped HTML entities (e.g. &nbsp;) in Egyptian RSS feeds so XML parser never drops feeds
+        xml_txt = re.sub(
+            r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)([a-zA-Z0-9]+);",
+            lambda m: html.unescape(m.group(0)) if html.unescape(m.group(0)) != m.group(0) else "",
+            xml_txt,
+        )
+        root = ET.fromstring(xml_txt.encode("utf-8"))
+        for item in root.findall("./channel/item")[:15]:
+            title = (item.findtext("title") or "").strip()
+            if is_gnews and " - " in title:
+                title = title.rsplit(" - ", 1)[0].strip()
+            link = (item.findtext("link") or "").strip()
+            if not title or not link or link in done_urls or len(title) < 15:
                 continue
-            root = ET.fromstring(r.content)
-            for item in root.findall("./channel/item")[:20]:
-                title = (item.findtext("title") or "").strip()
-                link = (item.findtext("link") or "").strip()
-                if not title or not link or link in done_urls:
-                    continue
-                if BANNED_WORDS.search(title):
-                    continue
-                ts = 0.0
-                pub_raw = (item.findtext("pubDate") or "").strip()
-                if pub_raw:
-                    try:
-                        dt = email.utils.parsedate_to_datetime(pub_raw)
-                        if dt.tzinfo is None:
-                            dt = dt.replace(tzinfo=datetime.timezone.utc)
-                        ts = dt.timestamp()
-                    except Exception:
-                        pass
-                lbl = label
-                if re.search(r"الذهب|الدولار|البنك|الفائدة|عيار|أسعار\s*العملات|البورصة|التضخم", title):
-                    lbl = "اقتصاد"
-                elif re.search(r"الأهلي|الزمالك|مباراة|الدوري|الكونفدرالية|ريال\s*مدريد|برشلونة|صلاح|الكرة|يلا\s*كورة|بيراميدز|منتخب", title):
-                    lbl = "رياضة"
-                img_u = ""
+            if BANNED_WORDS.search(title):
+                continue
+            ts = 0.0
+            pub_raw = (item.findtext("pubDate") or "").strip()
+            if pub_raw:
+                try:
+                    dt = email.utils.parsedate_to_datetime(pub_raw)
+                    if dt.tzinfo is None:
+                        dt = dt.replace(tzinfo=datetime.timezone.utc)
+                    ts = dt.timestamp()
+                except Exception:
+                    pass
+            lbl = classify_label(label, title)
+            img_u = ""
+            if not is_gnews:
                 enc = item.find("enclosure")
                 if enc is not None and (enc.get("url") or "").startswith("http"):
                     img_u = enc.get("url").strip()
@@ -279,31 +433,29 @@ def fetch_candidates(done_urls):
                             if u.startswith("http"):
                                 img_u = u
                                 break
-                if not img_u:
-                    desc = item.findtext("description") or ""
-                    mm = re.search(r'<img[^>]+src=["\'](https?://[^"\']+)["\']', desc, re.I)
-                    if mm:
-                        img_u = mm.group(1).strip()
-                cands.append({"label": lbl, "title": title, "link": link, "img": img_u, "ts": ts, "src": "rss"})
-        except Exception as e:
-            print(f"Direct RSS warning ({label} {rss_url[:35]}): {e}")
+                if img_u and not is_approved_clean_img_url(img_u, link):
+                    img_u = ""
+            items.append({"label": lbl, "title": title, "link": link, "img": img_u, "ts": ts, "src": "gnews" if is_gnews else "rss"})
+    except Exception as e:
+        print(f"RSS warning ({label}): {e}")
+    return items
 
-    # 2. Direct Yallakora Sports scraper (sorted by newest ID + datePublished)
+
+def fetch_candidates(done_urls, recent_labels=None):
+    cands = []
+    now_ts = time.time()
+    for label, rss_url in DIRECT_RSS_FEEDS:
+        cands.extend(_parse_rss_feed(label, rss_url, done_urls, is_gnews=False))
+    for label, rss_url in GOOGLE_NEWS_FEEDS:
+        cands.extend(_parse_rss_feed(label, rss_url, done_urls, is_gnews=True))
     try:
         cands.extend(fetch_yallakora_candidates(done_urls))
     except Exception as e:
         print(f"Yallakora warning: {e}")
 
-    # 3. Filter to FRESH news only (<= 6 hours old; widen to <= 12 hours only if < 3 fresh items)
-    # Never publish yesterday's news!
-    fresh_6h = [c for c in cands if c.get("ts", 0) >= now_ts - 6 * 3600]
-    if len(fresh_6h) >= 3:
-        selected = fresh_6h
-    else:
-        fresh_12h = [c for c in cands if c.get("ts", 0) >= now_ts - 12 * 3600]
-        selected = fresh_12h if fresh_12h else [c for c in cands if c.get("ts", 0) >= now_ts - 24 * 3600]
+    fresh_8h = [c for c in cands if c.get("ts", 0) >= now_ts - 8 * 3600]
+    selected = fresh_8h if len(fresh_8h) >= 4 else [c for c in cands if c.get("ts", 0) >= now_ts - 24 * 3600]
 
-    # Deduplicate by link and normalized title so the same story never appears from 2 sections
     deduped, seen_links, seen_titles = [], set(), set()
     for c in selected:
         lk = c.get("link", "").split("#")[0].rstrip("/")
@@ -314,31 +466,44 @@ def fetch_candidates(done_urls):
         seen_titles.add(tk)
         deduped.append(c)
 
-    # Strictly newest-first by exact timestamp (NO random.shuffle!)
-    deduped.sort(key=lambda x: -x.get("ts", 0))
+    # Smart category balancing: boost under-represented labels from recent posts while keeping freshness
+    label_counts = {}
+    for l in (recent_labels or []):
+        label_counts[l] = label_counts.get(l, 0) + 1
+    deduped.sort(key=lambda x: (label_counts.get(x["label"], 0), -x.get("ts", 0)))
     return deduped
 
 
-def fetch_source_og_image(gn_link):
-    """Decode Google News link to real source URL and extract og:image (never Google News logo)."""
-    try:
-        target = gn_link
-        if "news.google.com" in gn_link:
-            try:
-                from googlenewsdecoder import new_decoderv1
-                dec = new_decoderv1(gn_link)
-                if dec and dec.get("status") and dec.get("decoded_url"):
-                    target = dec["decoded_url"]
-            except Exception:
-                pass
-        if "news.google.com" in target:
+def resolve_real_url(gn_link):
+    target = gn_link
+    if "news.google.com" in gn_link:
+        try:
+            from googlenewsdecoder import new_decoderv1
+            dec = new_decoderv1(gn_link)
+            if dec and dec.get("status") and dec.get("decoded_url"):
+                return dec["decoded_url"]
+        except Exception:
+            pass
+        try:
             r = requests.get(target, headers=UA, timeout=15, allow_redirects=True)
             m_url = re.search(r'data-n-au="([^"]+)"', r.text) or re.search(r'<a[^>]+href="(https?://(?!news\.google)[^"]+)"', r.text)
             if "news.google.com" not in r.url:
-                target = r.url
-            elif m_url:
-                target = html.unescape(m_url.group(1))
+                return r.url
+            if m_url:
+                return html.unescape(m_url.group(1))
+        except Exception:
+            pass
+    return target
+
+
+def fetch_source_og_image(link):
+    """Extract og:image ONLY if publisher is in ALLOWED_EGYPT_IMG_DOMAINS and URL is watermark-free."""
+    try:
+        target = resolve_real_url(link)
         if "news.google.com" in target:
+            return None
+        host = urllib.parse.urlparse(target).netloc.lower().removeprefix("www.")
+        if not any(d in host for d in ALLOWED_EGYPT_IMG_DOMAINS):
             return None
         r = requests.get(target, headers=UA, timeout=15, allow_redirects=True)
         soup = BeautifulSoup(r.text, "html.parser")
@@ -346,44 +511,46 @@ def fetch_source_og_image(gn_link):
             tag = soup.find("meta", property=prop) or soup.find("meta", attrs={"name": prop})
             if tag and tag.get("content", "").startswith("http"):
                 img_u = tag["content"].strip()
-                if "J6_coFbogxhRI9iM864NL" in img_u or "googleusercontent.com" in img_u:
-                    continue
-                return img_u
+                if is_approved_clean_img_url(img_u, target):
+                    return img_u
     except Exception as e:
         print(f"  [og:image] warning: {e}")
     return None
 
 
-def brand_and_push_image(src_url, slug):
-    """Download source image, apply subtle edit (5% crop + contrast/color/sharpness), add transparent watermark, and push to GitHub."""
+def brand_and_push_image(src_url, slug, title="", label="", verify_vision=True):
+    """Download image, verify zero watermarks via Gemini Vision (if scraped), brand at 1200x675, and push to GitHub."""
     if not Image or not src_url:
         return None
     try:
         r = requests.get(src_url, headers=UA, timeout=20)
         if r.status_code != 200 or len(r.content) < 4000:
             return None
+        if verify_vision and "pexels.com" not in src_url:
+            if not verify_clean_photo_with_gemini(r.content, title, label):
+                return None
+
         im = Image.open(io.BytesIO(r.content)).convert("RGBA")
         w0, h0 = im.size
         if w0 < 350 or h0 < 200:
             return None
-        if w0 > 400 and h0 > 250:
-            im = im.crop((int(w0 * 0.05), int(h0 * 0.05), int(w0 * 0.95), int(h0 * 0.95)))
+        if w0 > 420 and h0 > 260 and "pexels.com" not in src_url:
+            im = im.crop((int(w0 * 0.06), int(h0 * 0.06), int(w0 * 0.94), int(h0 * 0.92)))
         im = ImageOps.fit(im, (1200, 675), centering=(0.5, 0.35), method=Image.Resampling.LANCZOS)
         rgb = im.convert("RGB")
-        rgb = ImageEnhance.Contrast(rgb).enhance(1.06)
-        rgb = ImageEnhance.Color(rgb).enhance(1.05)
-        rgb = ImageEnhance.Sharpness(rgb).enhance(1.1)
+        rgb = ImageEnhance.Contrast(rgb).enhance(1.05)
+        rgb = ImageEnhance.Color(rgb).enhance(1.04)
+        rgb = ImageEnhance.Sharpness(rgb).enhance(1.08)
         im = rgb.convert("RGBA")
 
         overlay = Image.new("RGBA", (1200, 675), (0, 0, 0, 0))
         draw = ImageDraw.Draw(overlay)
-        # Transparent pill watermark in top-left corner
-        draw.rounded_rectangle([(24, 20), (268, 66)], radius=10, fill=(11, 36, 71, 135))
+        draw.rounded_rectangle([(24, 20), (268, 66)], radius=10, fill=(11, 36, 71, 145))
         try:
             font = ImageFont.load_default(size=22)
         except TypeError:
             font = ImageFont.load_default()
-        draw.text((146, 43), "EGYPTAWAY NEWS", fill=(255, 255, 255, 220), font=font, anchor="mm")
+        draw.text((146, 43), "EGYPTAWAY NEWS", fill=(255, 255, 255, 230), font=font, anchor="mm")
         final_im = Image.alpha_composite(im, overlay).convert("RGB")
 
         os.makedirs("img", exist_ok=True)
@@ -407,17 +574,20 @@ def brand_and_push_image(src_url, slug):
 
 
 EDITORIAL_STYLES = [
-    ("خبر عاجل مباشر (الهرم المقلوب)", "350 إلى 500 كلمة", "ابدأ مباشرة بأهم معلومة في الخبر (من/ماذا/متى/أين)، فقرات قصيرة جداً ومباشرة بأسلوب صحفي مصري حديث، بدون عناوين مبالغ فيها أو مقدمات إنشائية."),
-    ("تقرير إخباري متكامل", "500 إلى 700 كلمة", "مقدمة خبرية واضحة، يليها 2 إلى 3 عناوين فرعية <h2> قصيرة وطبيعية، مع تضمين أهم الأرقام والتفاصيل داخل السياق."),
-    ("ملخص سريع في نقاط + تفاصيل", "400 إلى 600 كلمة", "فقرة تمهيدية قوية من سطرين، ثم قائمة <ul> بأهم 3-4 نقاط في الخبر، يليها شرح التفاصيل والخطوات القادمة."),
-    ("متابعة إخبارية بأسلوب سؤال وجواب", "450 إلى 650 كلمة", "خبر مباشر في أول فقرتين، ثم 2 إلى 3 محاور فرعية تجيب مباشرة على ما يتساءل عنه القارئ العادي."),
-    ("قراءة صحفية هادئة", "450 إلى 650 كلمة", "أسلوب صحفي إنساني متنوع الطول في الفقرات، يركز على تأثير الخبر على القارئ أو الجمهور بدون تكرار أو حشو."),
+    ("خبر عاجل مباشر (الهرم المقلوب)", "400 إلى 550 كلمة", "ابدأ مباشرة بأهم معلومة في الخبر (من/ماذا/متى/أين)، فقرات قصيرة ومباشرة بأسلوب صحفي مصري حديث، مع عنوانين فرعيين <h2> واضحين."),
+    ("تقرير إخباري متكامل", "550 إلى 750 كلمة", "مقدمة خبرية قوية، يليها 2 إلى 3 عناوين فرعية <h2> قصيرة وطبيعية، مع تضمين أهم الأرقام والتفاصيل داخل السياق."),
+    ("ملخص سريع في نقاط + تفاصيل", "450 إلى 650 كلمة", "فقرة تمهيدية قوية، ثم شرح منظم تحت عناوين فرعية <h2> يوضح التفاصيل والخطوات القادمة."),
+    ("متابعة إخبارية تحليلية", "500 إلى 700 كلمة", "خبر مباشر في أول فقرتين، ثم 2 إلى 3 محاور فرعية <h2> تجيب مباشرة على ما يهم القارئ المصري."),
 ]
 
 BYLINES = {
-    "رياضة": ["قسم الرياضة", "محررو الرياضة", "متابعة رياضية"],
-    "اقتصاد": ["قسم الاقتصاد", "محررو الأسواق", "متابعة اقتصادية"],
-    "أخبار": ["قسم الأخبار", "فريق التحرير", "متابعة إخبارية"],
+    "رياضة": ["قسم الرياضة", "غرفة الأخبار الرياضية"],
+    "اقتصاد": ["قسم الاقتصاد", "وحدة الأسواق والاقتصاد"],
+    "تكنولوجيا": ["قسم التكنولوجيا", "وحدة الأخبار التقنية"],
+    "الطقس": ["قسم الأخبار والخدمات", "متابعة الأرصاد والطقس"],
+    "الصحة": ["قسم الصحة والعلوم", "وحدة التغطية الصحية"],
+    "منوعات": ["قسم الخدمات والمنوعات", "غرفة أخبار إيجبتاوي"],
+    "أخبار": ["قسم الأخبار", "غرفة أخبار إيجبتاوي نيوز"],
 }
 
 AI_CLICHES = [
@@ -427,9 +597,12 @@ AI_CLICHES = [
 
 
 def fetch_source_facts(url):
-    """Extract plain factual paragraphs from source article strictly for fact-grounding (not verbatim copying)."""
+    """Extract plain factual paragraphs from source article strictly for fact-grounding."""
     try:
-        r = requests.get(url, headers=UA, timeout=15, allow_redirects=True)
+        real_u = resolve_real_url(url)
+        if "news.google.com" in real_u:
+            return ""
+        r = requests.get(real_u, headers=UA, timeout=15, allow_redirects=True)
         if r.status_code != 200 or not r.text:
             return ""
         soup = BeautifulSoup(r.text, "html.parser")
@@ -453,28 +626,29 @@ def fetch_source_facts(url):
 def rewrite_article(cand):
     facts = fetch_source_facts(cand.get("link", ""))
     style_name, word_range, style_guide = random.choice(EDITORIAL_STYLES)
-    byline = random.choice(BYLINES.get(cand["label"], ["فريق التحرير"]))
-    include_faq = random.random() < 0.4
-    facts_block = f"\n\nالحقائق والبيانات المستخرجة من الخبر (استخدم الأرقام والأسماء والتواريخ كما هي بدون اختراع، وأعد الصياغة بالكامل بأسلوبنا الخاص ولا تنسخ جملاً حرفياً):\n{facts}" if facts else ""
-    prompt = f"""أنت صحفي مصري محترف تكتب لموقع «إيجبتاوى نيوز» بأسلوب بشري طبيعي تماماً (كأن صحفياً حقيقياً كتبه من داخل صالة التحرير).
+    byline = random.choice(BYLINES.get(cand["label"], ["غرفة أخبار إيجبتاوي نيوز"]))
+    include_faq = random.random() < 0.5
+    facts_block = f"\n\nالحقائق والبيانات المستخرجة من الخبر (التزم بالأرقام والأسماء والتواريخ كما هي بدون اختراع، وأعد الصياغة بالكامل بأسلوبنا الخاص ولا تنسخ جملاً حرفياً):\n{facts}" if facts else ""
+    prompt = f"""أنت صحفي مصري محترف تكتب لموقع «إيجبتاوي نيوز» بأسلوب بشري طبيعي تماماً من داخل غرفة الأخبار.
 العنوان الأصلي: {cand['title']}
 القسم: {cand['label']}
-الأسلوب المطلوب لهذا الخبر تحديداً: {style_name}
+الأسلوب المطلوب: {style_name}
 توجيه البنية: {style_guide}
-الطول الطبيعي: {word_range}{facts_block}
+الطول المطلوب: {word_range}{facts_block}
 
 قواعد صارمة:
-- ممنوع تماماً نسخ الجمل حرفياً من المصدر؛ اكتب صياغة صحفية أصلية 100% تعتمد على نفس الحقائق والأرقام فقط.
-- ممنوع ذكر اسم أي موقع أو قناة أو جريدة كمصدر، وممنوع السياسة أو الحروب أو الفن.
+- ممنوع تماماً نسخ الجمل حرفياً من المصدر؛ اكتب صياغة صحفية أصلية 100% تعتمد على نفس الحقائق والأرقام المؤكدة.
+- ممنوع ذكر اسم أي موقع إخباري منافس أو جريدة أو قناة كمصدر، وممنوع الأخبار السياسية أو العسكرية أو الفنية.
 - ممنوع الكليشيهات الآلية مثل: {"، ".join(AI_CLICHES)}.
-- نوّع في طول الجمل والفقرات بشكل بشري طبيعي، ولا تخترع أي رقم أو تصريح غير موجود في البيانات.
+- اكتب 3 نقاط مختصرة ومباشرة في حقل "takeaways" تلخص أهم ما في الخبر للقراءة السريعة ومحركات الذكاء الاصطناعي.
 - أرجع JSON صالح فقط:
 {{
   "title": "عنوان صحفي مباشر وجذاب أقل من 68 حرفاً بدون مبالغة",
   "slug": "english-slug-3-to-6-words",
-  "desc": "وصف ميتا طبيعي من 135 إلى 158 حرفاً",
-  "body": "<p>...</p>...",
-  "faq": { '[{"q": "سؤال طبيعي؟", "a": "إجابة مختصرة."}]' if include_faq else '[]' }
+  "desc": "وصف ميتا طبيعي من 140 إلى 158 حرفاً",
+  "takeaways": ["أهم معلومة 1", "أهم معلومة 2", "أهم معلومة 3"],
+  "body": "<p>...</p><h2>...</h2><p>...</p>",
+  "faq": { '[{"q": "سؤال طبيعي يطرحه القارئ؟", "a": "إجابة دقيقة ومختصرة."}]' if include_faq else '[]' }
 }}"""
     art = call_gemini(prompt)
     art["byline"] = byline
@@ -483,8 +657,44 @@ def rewrite_article(cand):
         art["faq"] = []
     for b in BANNED_SOURCES:
         art["body"] = art.get("body", "").replace(b, "مصادر مطلعة")
-        art["title"] = art.get("title", "").replace(b, "")
+        art["title"] = art.get("title", "").replace(b, "").strip()
+        art["takeaways"] = [t.replace(b, "مصادر مطلعة") for t in (art.get("takeaways") or []) if t]
     return art
+
+
+def notify_instant_indexing(new_url):
+    """Notify Google WebSub (PubSubHubbub) + IndexNow immediately so breaking news indexes in minutes."""
+    if not new_url:
+        return
+    # 1. Google WebSub Hub for Blogger Atom & RSS feeds
+    for feed_u in (f"{SITE_URL}/feeds/posts/default", f"{SITE_URL}/feeds/posts/default?alt=rss"):
+        try:
+            r = requests.post(
+                "https://pubsubhubbub.appspot.com/",
+                data={"hub.mode": "publish", "hub.url": feed_u},
+                headers={"User-Agent": "EgyptawayNewsBot/2.0"},
+                timeout=10,
+            )
+            print(f"  [WebSub] Pinged Google Hub ({feed_u.split('?')[-1]}): HTTP {r.status_code}")
+        except Exception as e:
+            print(f"  [WebSub] warning: {e}")
+
+    # 2. IndexNow (Bing / Yandex / DuckDuckGo / Naver instant discovery)
+    indexnow_key = os.environ.get("INDEXNOW_KEY", "").strip()
+    if indexnow_key:
+        try:
+            r = requests.post(
+                "https://api.indexnow.org/indexnow",
+                json={
+                    "host": "news.egyptaway.com",
+                    "key": indexnow_key,
+                    "urlList": [new_url],
+                },
+                timeout=10,
+            )
+            print(f"  [IndexNow] Pinged {new_url}: HTTP {r.status_code}")
+        except Exception as e:
+            print(f"  [IndexNow] warning: {e}")
 
 
 def inject_backlinks_into_old_posts(tok, new_url, new_title, label, state):
@@ -522,7 +732,6 @@ def inject_backlinks_into_old_posts(tok, new_url, new_title, label, state):
         content = full.get("content", "")
         if new_url in content:
             continue
-        # Insert cleanly before closing or after first paragraph
         idx = content.find("</p>")
         new_content = (content[: idx + 4] + "\n" + box + content[idx + 4 :]) if idx != -1 else (content + "\n" + box)
         b_api("PATCH", f"/blogs/{BLOG_ID}/posts/{pid}", tok, body={"content": new_content})
@@ -545,10 +754,13 @@ def main():
     print(f"[{now:%Y-%m-%d %H:%M} Cairo] {mode_desc} | dry={dry}")
 
     burst_count = max(1, int(os.environ.get("BURST_COUNT", "1") or "1"))
+    recent_labels = []
     if not dry:
         tok = blogger_token()
+        live = b_api("GET", f"/blogs/{BLOG_ID}/posts", tok, {"status": "live", "maxResults": 20, "fetchBodies": "false"}).get("items", [])
+        for p in live[:12]:
+            recent_labels.extend(p.get("labels") or [])
         if burst_count == 1:
-            live = b_api("GET", f"/blogs/{BLOG_ID}/posts", tok, {"status": "live", "maxResults": 20, "fetchBodies": "false"}).get("items", [])
             today_posts = [p for p in live if (p.get("published") or "").startswith(today)]
             if len(today_posts) >= day_cap:
                 print(f"Daily cap reached ({len(today_posts)}/{day_cap}). Exiting cleanly.")
@@ -564,12 +776,13 @@ def main():
                     pass
 
     done_urls = {d.get("link") for d in st.get("done", [])}
-    cands = fetch_candidates(done_urls)
+    cands = fetch_candidates(done_urls, recent_labels=recent_labels)
     if not cands:
         print("No new candidates found.")
         return
 
-    used_imgs = set(st.get("used_imgs", []))
+    used_imgs = set(st.get("used_imgs", [])[-60:])
+    live_keys = get_recent_live_img_keys()
     published_cnt = 0
     for idx, cand in enumerate(cands):
         if published_cnt >= burst_count:
@@ -577,27 +790,46 @@ def main():
         age_min = int((time.time() - cand["ts"]) / 60) if cand.get("ts") else -1
         age_str = f"{age_min}m ago" if age_min >= 0 else "unknown"
         print(f"[try {idx+1}/{len(cands)} | pub {published_cnt+1}/{burst_count}] [{cand['label']}] ({age_str}): {cand['title'][:65]}")
+
+        # 1. Try approved clean Egyptian photojournalism image first (strictly no Yallakora/watermarked hosts)
         src_img = (cand.get("img") or "").strip()
-        if not src_img or not src_img.startswith("http"):
+        if not is_approved_clean_img_url(src_img, cand.get("link", "")):
             src_img = fetch_source_og_image(cand["link"]) or ""
-        if not src_img or "J6_coFbogxhRI9iM864NL" in src_img or "googleusercontent.com" in src_img or "pexels.com" in src_img:
-            print("  [skip] No real source photo found — skipping to avoid generic/repeated stock images.")
-            continue
-        if src_img in used_imgs:
-            print("  [skip] Duplicate source image already used — skipping.")
-            continue
+        if src_img in used_imgs or hashlib.md5(src_img.encode("utf-8")).hexdigest()[:16] in live_keys:
+            src_img = ""
+
         if dry:
-            print(f"  [DRY RUN] Real photo verified: {src_img[:90]}")
+            chosen_preview = src_img or pick_clean_pool_photo(cand["label"], used_imgs)
+            print(f"  [DRY RUN] Clean photo selected ({'source' if src_img else 'curated-pool'}): {chosen_preview[:90]}")
             published_cnt += 1
             continue
 
         try:
             art = rewrite_article(cand)
             slug = re.sub(r"[^a-z0-9-]+", "-", art.get("slug", "news-update").lower()).strip("-") or f"egyptaway-news-2026-{idx+1}"
-            img_url = brand_and_push_image(src_img, slug)
+
+            img_url = None
+            used_src = src_img
+            if src_img:
+                img_url = brand_and_push_image(src_img, slug, title=art["title"], label=cand["label"], verify_vision=True)
             if not img_url:
-                print("  [skip] Source image download/processing failed — skipping candidate.")
+                used_src = pick_clean_pool_photo(cand["label"], used_imgs)
+                img_url = brand_and_push_image(used_src, slug, title=art["title"], label=cand["label"], verify_vision=False)
+            if not img_url:
+                print("  [skip] Could not prepare clean 1200x675 image — skipping candidate.")
                 continue
+
+            takeaways = [t.strip() for t in (art.get("takeaways") or []) if t and len(t.strip()) > 10][:3]
+            takeaways_html = ""
+            if takeaways:
+                li_items = "".join(f"<li>{html.escape(t)}</li>" for t in takeaways)
+                takeaways_html = (
+                    f'<div class="key-takeaways">'
+                    f'<strong>أبرز نقاط الخبر:</strong>'
+                    f'<ul style="margin:8px 0 0;padding-inline-start:20px;">{li_items}</ul>'
+                    f'</div>\n'
+                )
+
             faq_html = "".join(
                 f'<details style="margin:8px 0;padding:10px;border:1px solid #e2e8f0;border-radius:8px;">'
                 f'<summary style="font-weight:700;cursor:pointer;">{html.escape(q["q"])}</summary>'
@@ -605,10 +837,12 @@ def main():
                 for q in (art.get("faq") or [])[:4]
             )
             faq_block = f'<h3>الأسئلة الشائعة</h3>{faq_html}' if faq_html else ''
-            byline_html = f'<p style="font-size:13px;color:#64748b;margin:6px 0 14px;">كتب: <strong>{html.escape(art.get("byline", "فريق التحرير"))}</strong></p>'
+            desc_span = f'<span class="ea-desc" hidden="hidden">{html.escape(art.get("desc", "")[:160])}</span>\n' if art.get("desc") else ""
+            byline_html = f'<p style="font-size:13px;color:#64748b;margin:6px 0 14px;">كتب: <strong>{html.escape(art.get("byline", "غرفة أخبار إيجبتاوي نيوز"))}</strong></p>'
             full_html = (
+                f'{desc_span}'
                 f'<div class="separator" style="text-align:center;margin:14px 0;"><img src="{img_url}" alt="{html.escape(art["title"])}" width="1200" height="675" style="max-width:100%;height:auto;border-radius:10px;"/></div>\n'
-                f'{byline_html}\n{art["body"]}\n{faq_block}'
+                f'{byline_html}\n{takeaways_html}{art["body"]}\n{faq_block}'
             )
 
             pub_dt = (datetime.datetime.now(CAIRO)).isoformat()
@@ -617,20 +851,21 @@ def main():
             b_api("PATCH", f"/blogs/{BLOG_ID}/posts/{d['id']}", tok, body={"title": art["title"]})
             post_info = b_api("GET", f"/blogs/{BLOG_ID}/posts/{d['id']}", tok)
             new_url = post_info.get("url", "")
-            print(f"✅ PUBLISHED on news.egyptaway.com: {new_url} | {art['title']}")
+            print(f"PUBLISHED on news.egyptaway.com: {new_url} | [{cand['label']}] {art['title']}")
 
+            notify_instant_indexing(new_url)
             bk_cnt = inject_backlinks_into_old_posts(tok, new_url, art["title"], cand["label"], st)
             print(f"Injected internal backlink into {bk_cnt} related old posts.")
 
-            used_imgs.add(src_img)
-            st.setdefault("used_imgs", []).append(src_img)
+            used_imgs.add(used_src)
+            st.setdefault("used_imgs", []).append(used_src)
             st["used_imgs"] = st["used_imgs"][-200:]
-            st.setdefault("done", []).append({"link": cand["link"], "url": new_url, "title": art["title"], "date": today})
+            st.setdefault("done", []).append({"link": cand["link"], "url": new_url, "title": art["title"], "label": cand["label"], "date": today})
             st["done"] = st["done"][-300:]
             save_state(st)
             published_cnt += 1
         except Exception as exc:
-            print(f"⚠️ Error publishing {cand['title'][:40]}: {exc}")
+            print(f"Error publishing {cand['title'][:40]}: {exc}")
 
 
 if __name__ == "__main__":

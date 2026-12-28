@@ -1,4 +1,4 @@
-name: نشر تدريجي على إيجبتاوى نيوز (news.egyptaway.com)
+name: نشر تدريجي على إيجبتاوي نيوز (news.egyptaway.com)
 
 on:
   schedule:
@@ -37,6 +37,7 @@ jobs:
           BLOGGER_CLIENT_ID: ${{ secrets.BLOGGER_CLIENT_ID }}
           BLOGGER_CLIENT_SECRET: ${{ secrets.BLOGGER_CLIENT_SECRET }}
           BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
       - name: Commit state
         if: always()
         run: |
