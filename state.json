@@ -264,6 +264,12 @@
       "url": "https://news.egyptaway.com/2026/12/pyramids-beats-zamalek-ahly-news.html",
       "title": "حصاد الرياضة: بيراميدز يهزم الزمالك وقرارات الأهلي",
       "date": "2026-12-28"
+    },
+    {
+      "link": "https://www.yallakora.com/egyptian-league/3031/news/579934/%d8%aa%d8%b4%d9%83%d9%8a%d9%84-%d8%a7%d9%84%d8%a3%d9%87%d9%84%d9%8a-%d8%a7%d9%84%d9%85%d8%aa%d9%88%d9%82%d8%b9-%d9%85%d9%81%d8%a7%d8%b6%d9%84%d8%a9-%d9%81%d9%8a-%d9%85%d8%b1%d9%83%d8%b2%d9%8a%d9%86-%d9%88%d8%a8%d9%86%d8%b4%d8%b1%d9%82%d9%8a-%d9%8a%d9%82%d9%88%d8%af-%d8%a7%d9%84%d9%87%d8%ac%d9%88%d9%85-%d8%a3%d9%85%d8%a7%d9%85-%d8%a7%d9%84%d8%a7%d8%aa%d8%ad%d8%a7%d8%af-%d8%a7%d9%84%d8%b3%d9%83%d9%86%d8%af%d8%b1%d9%8a",
+      "url": "https://news.egyptaway.com/2026/12/ahly-vs-ittihad-expected-lineup.html",
+      "title": "تشكيل الأهلي المتوقع ضد الاتحاد السكندري",
+      "date": "2026-12-28"
     }
   ],
   "backlinked": {
@@ -335,7 +341,8 @@
     "6321895077660487057": 2,
     "7911386191622754983": 2,
     "5427745703946684241": 2,
-    "267403317338597283": 1
+    "267403317338597283": 2,
+    "5932309991559895055": 1
   },
   "used_imgs": [
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2177997.webp",
@@ -357,6 +364,7 @@
     "https://mediayk.gemini.media/img/yallakora/wide/2026/8/10/8182026_8_10_21_0.webp",
     "https://mediayk.gemini.media/img/yallakora/wide/2026/12/6/الأهلي2026_12_6_21_8.webp",
     "https://mediayk.gemini.media/img/yallakora/wide/2026/8/14/منصف-بقرار2026_8_14_17_29.webp",
-    "https://mediayk.gemini.media/img/yallakora/wide/2026/12/27/تسديدة-مصطفى-فتحي2026_12_27_20_17.webp"
+    "https://mediayk.gemini.media/img/yallakora/wide/2026/12/27/تسديدة-مصطفى-فتحي2026_12_27_20_17.webp",
+    "https://mediayk.gemini.media/img/yallakora/wide/2026/12/20/الأهليالأهلي2026_12_20_20_14.webp"
   ]
 }
