@@ -807,10 +807,9 @@ def inject_backlinks_into_old_posts(tok, new_url, new_title, label, state):
 
     updated = 0
     box = (
-        f'<div class="ea-news-backlink" style="background:#f8fafc;border:1px solid #cbd5e1;border-right:4px solid #ea580c;'
-        f'border-radius:10px;padding:12px 16px;margin:18px 0;">'
+        f'<div class="ea-news-backlink">'
         f'<strong>اقرأ أيضاً (متابعة جديدة):</strong> '
-        f'<a href="{html.escape(new_url)}" style="color:#0f172a;font-weight:700;text-decoration:underline;">{html.escape(new_title)}</a>'
+        f'<a href="{html.escape(new_url)}">{html.escape(new_title)}</a>'
         f'</div>'
     )
     for _sc, it in scored[:3]:
