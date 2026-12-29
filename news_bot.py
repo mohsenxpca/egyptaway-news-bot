@@ -839,27 +839,28 @@ def main():
     day_cap, min_gap, mode_desc = get_ramp_limits(st.get("start_date", today), today)
     print(f"[{now:%Y-%m-%d %H:%M} Cairo] {mode_desc} | dry={dry}")
 
-    burst_count = max(1, int(os.environ.get("BURST_COUNT", "1") or "1"))
+    burst_count = max(1, int(os.environ.get("BURST_COUNT", "3") or "3"))
     recent_labels = []
     if not dry:
         tok = blogger_token()
-        live = b_api("GET", f"/blogs/{BLOG_ID}/posts", tok, {"status": "live", "maxResults": 20, "fetchBodies": "false"}).get("items", [])
+        live = b_api("GET", f"/blogs/{BLOG_ID}/posts", tok, {"status": "live", "maxResults": 30, "fetchBodies": "false"}).get("items", [])
         for p in live[:12]:
             recent_labels.extend(p.get("labels") or [])
-        if burst_count == 1:
-            today_posts = [p for p in live if (p.get("published") or "").startswith(today)]
-            if len(today_posts) >= day_cap:
-                print(f"Daily cap reached ({len(today_posts)}/{day_cap}). Exiting cleanly.")
-                return
-            if live:
-                try:
-                    last_dt = datetime.datetime.fromisoformat(live[0]["published"].replace("Z", "+00:00")).astimezone(CAIRO)
-                    gap = (now - last_dt).total_seconds() / 60.0
-                    if gap < min_gap:
-                        print(f"Gradual spacing active ({gap:.0f}m < {min_gap}m). Exiting cleanly.")
-                        return
-                except Exception:
-                    pass
+        today_posts = [p for p in live if (p.get("published") or "").startswith(today)]
+        remaining_today = max(0, day_cap - len(today_posts))
+        if remaining_today == 0:
+            print(f"Daily cap reached ({len(today_posts)}/{day_cap}). Exiting cleanly.")
+            return
+        burst_count = min(burst_count, remaining_today)
+        if live:
+            try:
+                last_dt = datetime.datetime.fromisoformat(live[0]["published"].replace("Z", "+00:00")).astimezone(CAIRO)
+                gap = (now - last_dt).total_seconds() / 60.0
+                if gap < min_gap:
+                    print(f"Gradual spacing active ({gap:.0f}m < {min_gap}m). Exiting cleanly.")
+                    return
+            except Exception:
+                pass
 
     done_urls = {d.get("link") for d in st.get("done", [])}
     cands = fetch_candidates(done_urls, recent_labels=recent_labels)
@@ -869,10 +870,14 @@ def main():
 
     used_imgs = set(st.get("used_imgs", [])[-60:])
     live_keys = get_recent_live_img_keys()
+    burst_labels = set()
     published_cnt = 0
     for idx, cand in enumerate(cands):
         if published_cnt >= burst_count:
             break
+        # Prefer diverse sections inside the same multi-post run (avoid 3 posts of same label when others exist)
+        if cand["label"] in burst_labels and published_cnt < burst_count and idx < len(cands) - 5:
+            continue
         age_min = int((time.time() - cand["ts"]) / 60) if cand.get("ts") else -1
         age_str = f"{age_min}m ago" if age_min >= 0 else "unknown"
         print(f"[try {idx+1}/{len(cands)} | pub {published_cnt+1}/{burst_count}] [{cand['label']}] ({age_str}): {cand['title'][:65]}")
@@ -946,12 +951,15 @@ def main():
             print(f"Injected internal backlink into {bk_cnt} related old posts.")
 
             used_imgs.add(used_src)
+            burst_labels.add(cand["label"])
             st.setdefault("used_imgs", []).append(used_src)
             st["used_imgs"] = st["used_imgs"][-200:]
             st.setdefault("done", []).append({"link": cand["link"], "url": new_url, "title": art["title"], "label": cand["label"], "date": today})
             st["done"] = st["done"][-300:]
             save_state(st)
             published_cnt += 1
+            if published_cnt < burst_count:
+                time.sleep(20)
         except Exception as exc:
             print(f"Error publishing {cand['title'][:40]}: {exc}")
 

@@ -9,8 +9,8 @@ on:
         description: "تجربة بدون نشر (1 = تجربة، 0 = نشر)"
         default: "0"
       burst_count:
-        description: "عدد الأخبار للنشر الفوري (1 = تلقائي، 12 = دفعة فورية)"
-        default: "1"
+        description: "عدد الأخبار في كل تشغيلة (3 = افتراضي متنوع، أو أي رقم تريده)"
+        default: "3"
 
 permissions:
   contents: write
@@ -32,7 +32,7 @@ jobs:
       - run: python -u news_bot.py
         env:
           DRY_RUN: ${{ github.event.inputs.dry_run || '0' }}
-          BURST_COUNT: ${{ github.event.inputs.burst_count || '1' }}
+          BURST_COUNT: ${{ github.event.inputs.burst_count || '3' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           BLOGGER_CLIENT_ID: ${{ secrets.BLOGGER_CLIENT_ID }}
           BLOGGER_CLIENT_SECRET: ${{ secrets.BLOGGER_CLIENT_SECRET }}
