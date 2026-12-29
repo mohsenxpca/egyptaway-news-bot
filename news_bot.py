@@ -61,7 +61,8 @@ DIRECT_RSS_FEEDS = [
     ("رياضة", "https://www.almasryalyoum.com/rss/rssfeeds?sectionId=8"),
     ("اقتصاد", "https://www.almasryalyoum.com/rss/rssfeeds?sectionId=4"),
     ("أخبار", "https://www.almasryalyoum.com/rss/rssfeeds?sectionId=3"),
-    ("تكنولوجيا", "https://www.almasryalyoum.com/rss/rssfeeds?sectionId=10"),
+    ("رياضة", "https://www.elbalad.news/rss.aspx?id=2"),
+    ("رياضة", "https://www.vetogate.com/rss.aspx?id=10"),
 ]
 
 # Specialized Google News Egypt feeds for balanced 7-section daily coverage
@@ -518,25 +519,111 @@ def fetch_source_og_image(link):
     return None
 
 
+def _scrape_real_egypt_section_photos(section_label="رياضة"):
+    """Scrape real, watermark-free photos from Almasryalyoum & Youm7 section pages."""
+    items = []
+    if section_label == "رياضة":
+        pages = [
+            ("almasryalyoum", "https://www.almasryalyoum.com/section/index/8"),
+            ("youm7", "https://www.youm7.com/Section/%D8%A7%D8%AE%D8%A8%D8%A7%D8%B1-%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D8%B6%D8%A9/298/1"),
+        ]
+    elif section_label == "اقتصاد":
+        pages = [
+            ("almasryalyoum", "https://www.almasryalyoum.com/section/index/4"),
+            ("youm7", "https://www.youm7.com/Section/%D8%A7%D9%82%D8%AA%D8%B5%D8%A7%D8%AF-%D9%88%D8%A8%D9%88%D8%B1%D8%B5%D8%A9/297/1"),
+        ]
+    elif section_label == "تكنولوجيا":
+        pages = [
+            ("youm7", "https://www.youm7.com/Section/%D8%B9%D9%84%D9%88%D9%85-%D9%88%D8%AA%D9%83%D9%86%D9%88%D9%84%D9%88%D8%AC%D9%8A%D8%A7/328/1"),
+        ]
+    elif section_label == "الصحة":
+        pages = [
+            ("youm7", "https://www.youm7.com/Section/%D8%B5%D8%AD%D8%A9-%D9%88%D8%B7%D8%A8/245/1"),
+        ]
+    else:
+        pages = [
+            ("almasryalyoum", "https://www.almasryalyoum.com/section/index/3"),
+            ("youm7", "https://www.youm7.com/Section/%D8%A3%D8%AE%D8%A8%D8%A7%D8%B1-%D8%B9%D8%A7%D8%AC%D9%84%D8%A9/65/1"),
+        ]
+    for src_name, page_u in pages:
+        try:
+            r = requests.get(page_u, headers=UA, timeout=12)
+            soup = BeautifulSoup(r.content.decode("utf-8", "ignore"), "html.parser")
+            for img in soup.find_all("img"):
+                src = (img.get("data-src") or img.get("src") or "").strip()
+                alt = (img.get("alt") or "").strip()
+                if not src.startswith("http") or len(alt) < 4:
+                    continue
+                if "logo" in src.lower() or "icon" in src.lower():
+                    continue
+                if src_name == "almasryalyoum" and "almasryalyoum" in src and "uploads/images" in src:
+                    full_u = re.sub(r"\?.*$", "", src.replace("/thumb_", "/").replace("/thumb/", "/"))
+                    items.append((full_u, alt))
+                elif src_name == "youm7" and "img.youm7.com" in src:
+                    full_u = src.replace("/medium/", "/large/").replace("/small/", "/large/")
+                    items.append((full_u, alt))
+        except Exception:
+            pass
+    return items
+
+
+def search_real_egypt_photo(title, used_imgs, label="رياضة"):
+    """Find a REAL Egyptian news photo matching the article headline from approved Egyptian publishers (NO Pexels/stock)."""
+    def _norm(s):
+        return re.sub(r"[إأآا]", "ا", (s or "")).replace("ى", "ي").replace("ة", "ه")
+    words = {_norm(w) for w in re.findall(r"[\u0621-\u064A]{3,}", title or "") if w not in {"في", "من", "على", "إلى", "عن", "اليوم", "مصر", "تفاصيل", "كواليس", "أبرز", "بشأن", "بعد", "قبل"}}
+    pool = _scrape_real_egypt_section_photos(label)
+    scored = []
+    for img_u, alt in pool:
+        if img_u in used_imgs or not is_approved_clean_img_url(img_u):
+            continue
+        alt_toks = {_norm(w) for w in re.findall(r"[\u0621-\u064A]{3,}", alt)}
+        sc = len(words & alt_toks)
+        if sc > 0:
+            scored.append((sc, img_u))
+    scored.sort(key=lambda x: -x[0])
+    if scored:
+        return scored[0][1]
+    # 2. Fallback: Google News Egypt restricted to approved Egyptian news sites
+    query = " ".join(list(words)[:4]).strip()
+    if query:
+        sites_q = "(site:youm7.com OR site:almasryalyoum.com OR site:masrawy.com OR site:cairo24.com OR site:shorouknews.com OR site:elwatannews.com OR site:elbalad.news OR site:vetogate.com)"
+        rss_u = f"https://news.google.com/rss/search?q={urllib.parse.quote(query + ' ' + sites_q)}&hl=ar&gl=EG&ceid=EG:ar"
+        try:
+            r = requests.get(rss_u, headers=UA, timeout=12)
+            if r.status_code == 200:
+                root = ET.fromstring(r.content)
+                for item in root.findall("./channel/item")[:8]:
+                    lk = (item.findtext("link") or "").strip()
+                    if not lk:
+                        continue
+                    og = fetch_source_og_image(lk)
+                    if og and og not in used_imgs:
+                        return og
+        except Exception:
+            pass
+    return None
+
+
 def brand_and_push_image(src_url, slug, title="", label="", verify_vision=True):
-    """Download image, verify zero watermarks via Gemini Vision (if scraped), brand at 1200x675, and push to GitHub."""
+    """Download real news photo, verify zero third-party watermarks via Gemini Vision, brand at 1200x675, and push to GitHub."""
     if not Image or not src_url:
         return None
     try:
         r = requests.get(src_url, headers=UA, timeout=20)
         if r.status_code != 200 or len(r.content) < 4000:
             return None
-        if verify_vision and "pexels.com" not in src_url:
+        if verify_vision:
             if not verify_clean_photo_with_gemini(r.content, title, label):
                 return None
 
         im = Image.open(io.BytesIO(r.content)).convert("RGBA")
         w0, h0 = im.size
-        if w0 < 350 or h0 < 200:
+        if w0 < 320 or h0 < 180:
             return None
-        if w0 > 420 and h0 > 260 and "pexels.com" not in src_url:
-            im = im.crop((int(w0 * 0.06), int(h0 * 0.06), int(w0 * 0.94), int(h0 * 0.92)))
-        im = ImageOps.fit(im, (1200, 675), centering=(0.5, 0.35), method=Image.Resampling.LANCZOS)
+        if w0 > 450 and h0 > 260:
+            im = im.crop((int(w0 * 0.03), int(h0 * 0.03), int(w0 * 0.97), int(h0 * 0.95)))
+        im = ImageOps.fit(im, (1200, 675), centering=(0.5, 0.25), method=Image.Resampling.LANCZOS)
         rgb = im.convert("RGB")
         rgb = ImageEnhance.Contrast(rgb).enhance(1.05)
         rgb = ImageEnhance.Color(rgb).enhance(1.04)
@@ -791,16 +878,18 @@ def main():
         age_str = f"{age_min}m ago" if age_min >= 0 else "unknown"
         print(f"[try {idx+1}/{len(cands)} | pub {published_cnt+1}/{burst_count}] [{cand['label']}] ({age_str}): {cand['title'][:65]}")
 
-        # 1. Try approved clean Egyptian photojournalism image first (strictly no Yallakora/watermarked hosts)
+        # 1. REAL Egyptian news photo ONLY (NO stock/Pexels photos ever!)
         src_img = (cand.get("img") or "").strip()
         if not is_approved_clean_img_url(src_img, cand.get("link", "")):
             src_img = fetch_source_og_image(cand["link"]) or ""
-        if src_img in used_imgs or hashlib.md5(src_img.encode("utf-8")).hexdigest()[:16] in live_keys:
-            src_img = ""
+        if not src_img or src_img in used_imgs or hashlib.md5(src_img.encode("utf-8")).hexdigest()[:16] in live_keys:
+            src_img = search_real_egypt_photo(cand["title"], used_imgs, label=cand["label"]) or ""
+        if not src_img or "pexels.com" in src_img.lower() or "unsplash.com" in src_img.lower():
+            print("  [skip] No real Egyptian news photo found — refusing to use stock photos.")
+            continue
 
         if dry:
-            chosen_preview = src_img or pick_clean_pool_photo(cand["label"], used_imgs)
-            print(f"  [DRY RUN] Clean photo selected ({'source' if src_img else 'curated-pool'}): {chosen_preview[:90]}")
+            print(f"  [DRY RUN] REAL Egyptian news photo verified: {src_img[:95]}")
             published_cnt += 1
             continue
 
@@ -808,15 +897,15 @@ def main():
             art = rewrite_article(cand)
             slug = re.sub(r"[^a-z0-9-]+", "-", art.get("slug", "news-update").lower()).strip("-") or f"egyptaway-news-2026-{idx+1}"
 
-            img_url = None
             used_src = src_img
-            if src_img:
-                img_url = brand_and_push_image(src_img, slug, title=art["title"], label=cand["label"], verify_vision=True)
+            img_url = brand_and_push_image(src_img, slug, title=art["title"], label=cand["label"], verify_vision=True)
             if not img_url:
-                used_src = pick_clean_pool_photo(cand["label"], used_imgs)
-                img_url = brand_and_push_image(used_src, slug, title=art["title"], label=cand["label"], verify_vision=False)
+                alt_img = search_real_egypt_photo(cand["title"], used_imgs | {src_img}, label=cand["label"])
+                if alt_img:
+                    used_src = alt_img
+                    img_url = brand_and_push_image(alt_img, slug, title=art["title"], label=cand["label"], verify_vision=True)
             if not img_url:
-                print("  [skip] Could not prepare clean 1200x675 image — skipping candidate.")
+                print("  [skip] Could not verify a real clean news photo — skipping candidate (no stock fallback).")
                 continue
 
             takeaways = [t.strip() for t in (art.get("takeaways") or []) if t and len(t.strip()) > 10][:3]
