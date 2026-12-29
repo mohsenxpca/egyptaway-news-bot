@@ -291,14 +291,15 @@ def verify_clean_photo_with_gemini(raw_bytes, title, label):
         im.save(buf, "JPEG", quality=75)
         prompt = (
             f"Inspect this news photo for an Arabic article titled '{title}' in section '{label}'. "
-            "Return JSON ONLY: {\"has_center_watermark\": true/false, \"has_mosque_or_military\": true/false}. "
-            "Set has_center_watermark=true ONLY if a LARGE transparent/diagonal website watermark (like 'Yallakora' or 'FilGoal') is stamped across the middle of the photo. "
-            "Do NOT flag normal jersey sponsors (Vodafone, Emirates, Adidas, etc.), stadium ads, or natural background signs. "
-            "Set has_mosque_or_military=true ONLY if the photo clearly depicts a mosque, minaret, soldiers, military weapons, or army combat."
+            "Return JSON ONLY: {\"has_center_watermark\": true/false, \"is_text_infographic\": true/false, \"matches_topic\": true/false, \"has_mosque_or_military\": true/false}. "
+            "Set has_center_watermark=true ONLY if a LARGE transparent/diagonal website watermark (like 'Yallakora' or 'FilGoal') is stamped across the middle of the photo (ignore normal jersey sponsors like Vodafone, Emirates, Adidas). "
+            "Set is_text_infographic=true if the image is a graphic card/poster with large Arabic or English headline text or bullet lists overlaid on it. "
+            "Set matches_topic=true ONLY if the photo genuinely depicts the article subject (e.g., clouds/rain/sky for weather, doctor/hospital/medical for health, football/players/stadium for sports, gold/bank/money for economy). Reject unrelated celebrities, deaths, or beauty close-ups! "
+            "Set has_mosque_or_military=true if it depicts a mosque, minaret, soldiers, weapons, or army combat."
         )
         res = call_gemini(prompt, image_bytes=buf.getvalue())
-        if res.get("has_center_watermark") or res.get("has_mosque_or_military"):
-            print(f"  [VisionShield REJECTED] center_wm={res.get('has_center_watermark')} forbidden={res.get('has_mosque_or_military')}")
+        if res.get("has_center_watermark") or res.get("is_text_infographic") or res.get("has_mosque_or_military") or not res.get("matches_topic", True):
+            print(f"  [VisionShield REJECTED] center_wm={res.get('has_center_watermark')} info={res.get('is_text_infographic')} forbidden={res.get('has_mosque_or_military')} match={res.get('matches_topic')}")
             return False
         return True
     except Exception as e:
@@ -571,15 +572,18 @@ def search_real_egypt_photo(title, used_imgs, label="رياضة"):
     """Find a REAL Egyptian news photo matching the article headline from approved Egyptian publishers (NO Pexels/stock)."""
     def _norm(s):
         return re.sub(r"[إأآا]", "ا", (s or "")).replace("ى", "ي").replace("ة", "ه")
-    words = {_norm(w) for w in re.findall(r"[\u0621-\u064A]{3,}", title or "") if w not in {"في", "من", "على", "إلى", "عن", "اليوم", "مصر", "تفاصيل", "كواليس", "أبرز", "بشأن", "بعد", "قبل"}}
+    words = {_norm(w) for w in re.findall(r"[\u0621-\u064A]{3,}", title or "") if w not in {"في", "من", "على", "إلى", "عن", "اليوم", "مصر", "تفاصيل", "كواليس", "أبرز", "بشأن", "بعد", "قبل", "خلال", "ساعات", "البلاد", "جديدة"}}
     pool = _scrape_real_egypt_section_photos(label)
+    must_weather = (label == "الطقس")
     scored = []
     for img_u, alt in pool:
         if img_u in used_imgs or not is_approved_clean_img_url(img_u):
             continue
+        if must_weather and not re.search(r"الطقس|الأرصاد|أمطار|امطار|الحرارة|برودة|برد|سحب|رياح|شبورة|شتاء|صقيع", alt):
+            continue
         alt_toks = {_norm(w) for w in re.findall(r"[\u0621-\u064A]{3,}", alt)}
         sc = len(words & alt_toks)
-        if sc > 0:
+        if sc >= 2 or (must_weather and sc >= 1):
             scored.append((sc, img_u))
     scored.sort(key=lambda x: -x[0])
     if scored:
