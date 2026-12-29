@@ -277,6 +277,13 @@
       "title": "سعر سبيكة الذهب اليوم الثلاثاء 29 ديسمبر 2026",
       "label": "اقتصاد",
       "date": "2026-12-29"
+    },
+    {
+      "link": "https://www.elbalad.news/7235930",
+      "url": "https://news.egyptaway.com/2026/12/telecom-law-amendment-fines.html",
+      "title": "غرامة 25 ألف جنيه لخطوط المحمول المسجلة دون علمك",
+      "label": "تكنولوجيا",
+      "date": "2026-12-29"
     }
   ],
   "backlinked": {
@@ -350,7 +357,10 @@
     "5427745703946684241": 2,
     "267403317338597283": 2,
     "5932309991559895055": 1,
-    "4782135553115824760": 1
+    "4782135553115824760": 1,
+    "8054484109955270070": 1,
+    "4518312129687339862": 1,
+    "3119725292917230786": 1
   },
   "used_imgs": [
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2177997.webp",
@@ -374,6 +384,7 @@
     "https://mediayk.gemini.media/img/yallakora/wide/2026/8/14/منصف-بقرار2026_8_14_17_29.webp",
     "https://mediayk.gemini.media/img/yallakora/wide/2026/12/27/تسديدة-مصطفى-فتحي2026_12_27_20_17.webp",
     "https://mediayk.gemini.media/img/yallakora/wide/2026/12/20/الأهليالأهلي2026_12_20_20_14.webp",
-    "https://img.youm7.com/large/202605240854335433_22650.jpg"
+    "https://img.youm7.com/large/202605240854335433_22650.jpg",
+    "https://media.elbalad.news/2026/10/large/631858567186202610041254385438.jpg"
   ]
 }
