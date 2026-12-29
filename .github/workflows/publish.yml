@@ -3,6 +3,10 @@ name: نشر تدريجي على إيجبتاوي نيوز (news.egyptaway.com)
 on:
   schedule:
     - cron: "15 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish.yml"
   workflow_dispatch:
     inputs:
       dry_run:
