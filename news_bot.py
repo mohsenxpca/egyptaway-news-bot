@@ -61,8 +61,7 @@ DIRECT_RSS_FEEDS = [
     ("رياضة", "https://www.almasryalyoum.com/rss/rssfeeds?sectionId=8"),
     ("اقتصاد", "https://www.almasryalyoum.com/rss/rssfeeds?sectionId=4"),
     ("أخبار", "https://www.almasryalyoum.com/rss/rssfeeds?sectionId=3"),
-    ("رياضة", "https://www.elbalad.news/rss.aspx?id=2"),
-    ("رياضة", "https://www.vetogate.com/rss.aspx?id=10"),
+    ("أخبار", "https://www.elbalad.news/rss.aspx?id=2"),
 ]
 
 # Specialized Google News Egypt feeds for balanced 7-section daily coverage
@@ -152,10 +151,10 @@ def get_ramp_limits(start_date_str, today_str):
     except Exception:
         days = 0
     if days < 7:
-        return 10, 90, f"Week 1 (Day {days+1}): max 10/day, 1.5h gap"
+        return 12, 50, f"Week 1 (Day {days+1}): max 12/day, 50m gap"
     if days < 14:
-        return 14, 75, f"Week 2 (Day {days+1}): max 14/day, 1.25h gap"
-    return 20, 60, f"Week 3+ (Day {days+1}): max 20/day, 1h gap"
+        return 18, 45, f"Week 2 (Day {days+1}): max 18/day, 45m gap"
+    return 24, 40, f"Week 3+ (Day {days+1}): max 24/day, 40m gap"
 
 
 def blogger_token():
@@ -291,14 +290,15 @@ def verify_clean_photo_with_gemini(raw_bytes, title, label):
         buf = io.BytesIO()
         im.save(buf, "JPEG", quality=75)
         prompt = (
-            f"Inspect this news image for an Arabic article titled '{title}' in section '{label}'. "
-            "Return JSON ONLY: {\"has_watermark_or_logo\": true/false, \"has_mosque_or_military\": true/false, \"matches_topic\": true/false}. "
-            "Set has_watermark_or_logo=true if ANY website watermark, newspaper logo, TV channel bug, or overlaid Arabic/English brand text appears anywhere on the image. "
-            "Set has_mosque_or_military=true if it shows a mosque, minaret, soldiers, military uniform, or weapons."
+            f"Inspect this news photo for an Arabic article titled '{title}' in section '{label}'. "
+            "Return JSON ONLY: {\"has_center_watermark\": true/false, \"has_mosque_or_military\": true/false}. "
+            "Set has_center_watermark=true ONLY if a LARGE transparent/diagonal website watermark (like 'Yallakora' or 'FilGoal') is stamped across the middle of the photo. "
+            "Do NOT flag normal jersey sponsors (Vodafone, Emirates, Adidas, etc.), stadium ads, or natural background signs. "
+            "Set has_mosque_or_military=true ONLY if the photo clearly depicts a mosque, minaret, soldiers, military weapons, or army combat."
         )
         res = call_gemini(prompt, image_bytes=buf.getvalue())
-        if res.get("has_watermark_or_logo") or res.get("has_mosque_or_military") or not res.get("matches_topic", True):
-            print(f"  [VisionShield REJECTED] watermark={res.get('has_watermark_or_logo')} forbidden={res.get('has_mosque_or_military')} match={res.get('matches_topic')}")
+        if res.get("has_center_watermark") or res.get("has_mosque_or_military"):
+            print(f"  [VisionShield REJECTED] center_wm={res.get('has_center_watermark')} forbidden={res.get('has_mosque_or_military')}")
             return False
         return True
     except Exception as e:
@@ -407,7 +407,7 @@ def _parse_rss_feed(label, rss_url, done_urls, is_gnews=False):
             if is_gnews and " - " in title:
                 title = title.rsplit(" - ", 1)[0].strip()
             link = (item.findtext("link") or "").strip()
-            if not title or not link or link in done_urls or len(title) < 15:
+            if not title or not link or link in done_urls or len(title) < 22:
                 continue
             if BANNED_WORDS.search(title):
                 continue
