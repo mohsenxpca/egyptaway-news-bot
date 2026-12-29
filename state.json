@@ -270,6 +270,13 @@
       "url": "https://news.egyptaway.com/2026/12/ahly-vs-ittihad-expected-lineup.html",
       "title": "تشكيل الأهلي المتوقع ضد الاتحاد السكندري",
       "date": "2026-12-28"
+    },
+    {
+      "link": "https://news.google.com/rss/articles/CBMi2AJBVV95cUxQeExYX2dmeDRZRGhfQzYzNnlLSm1SbDB3QlhBZklhWi1XOExZNFlxUUhOa0Y1WFp6Y2duQ0lnNElLSkdrbEhxMXoteDVOQ2lEdU1HcGxoT251M21DbGxfSW5XeDhBQkQ1YWZyYTRRQmwzcHk5cHd3MURtTFd2MkttaEU0MnZPLU13Y3VpV0VFNXkxakhiaDF2eERjNWNmcXpVck80SS11aFRIcXZESmxxNk9JeHFWdm9GdkFxOEM0M0puNElrbWp2VVZnS2ZheS1KUW5BRGJEejRrOG41dTlDYTVvakE0dWdwUGNLOTkzT3lRS25pcFdzV0JsMkhVcU93MzdyMFZyU1lCQ1dYdlpSUmRteGxuRjQwQ1FaQTh6Rmd0ZDJOWkQwclNfMUhUdnUtYXBLRkdyV1NVX1N3eEFpZmhMcWpmLUNJelNmNm0wMDMwM3pFWWc5Yw?oc=5",
+      "url": "https://news.egyptaway.com/2026/12/gold-bar-price-december-29-2026.html",
+      "title": "سعر سبيكة الذهب اليوم الثلاثاء 29 ديسمبر 2026",
+      "label": "اقتصاد",
+      "date": "2026-12-29"
     }
   ],
   "backlinked": {
@@ -316,14 +323,14 @@
     "6487249903995315736": 2,
     "6506204503533368131": 2,
     "4757993333900083688": 2,
-    "4799411549867208475": 1,
+    "4799411549867208475": 2,
     "4284264953861340355": 1,
     "7628246605881247025": 2,
     "2346087444114377888": 2,
     "8167793134413109147": 2,
     "8323782032053972943": 2,
     "2878593857954596764": 2,
-    "4820691612316017725": 1,
+    "4820691612316017725": 2,
     "4353271885142756803": 2,
     "8474177950985206441": 2,
     "1452359047076317605": 2,
@@ -342,7 +349,8 @@
     "7911386191622754983": 2,
     "5427745703946684241": 2,
     "267403317338597283": 2,
-    "5932309991559895055": 1
+    "5932309991559895055": 1,
+    "4782135553115824760": 1
   },
   "used_imgs": [
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2177997.webp",
@@ -365,6 +373,7 @@
     "https://mediayk.gemini.media/img/yallakora/wide/2026/12/6/الأهلي2026_12_6_21_8.webp",
     "https://mediayk.gemini.media/img/yallakora/wide/2026/8/14/منصف-بقرار2026_8_14_17_29.webp",
     "https://mediayk.gemini.media/img/yallakora/wide/2026/12/27/تسديدة-مصطفى-فتحي2026_12_27_20_17.webp",
-    "https://mediayk.gemini.media/img/yallakora/wide/2026/12/20/الأهليالأهلي2026_12_20_20_14.webp"
+    "https://mediayk.gemini.media/img/yallakora/wide/2026/12/20/الأهليالأهلي2026_12_20_20_14.webp",
+    "https://img.youm7.com/large/202605240854335433_22650.jpg"
   ]
 }
