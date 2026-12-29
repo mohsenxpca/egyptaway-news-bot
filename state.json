@@ -305,6 +305,27 @@
       "title": "موجة باردة تضرب البلاد.. الحرارة تسجل 7 درجات",
       "label": "الطقس",
       "date": "2026-12-29"
+    },
+    {
+      "link": "https://news.google.com/rss/articles/CBMiuANBVV95cUxQbVdCVzBlcXhiODJHV1NONlp3NFNjV0tyYWRpZjZYV1lJc09rUEhLVGstZ21uRFRyeVBBcnYzamJlbk55eHQwLTRwMlk5S1M1UFdOUnVXNVgxelFrUDRmSkJ1SlRXUTBKazdBakppZDFTRGQ2dWtGaUNMYlVmT25EMUExNkJWQ0hfR1RpTWdrdVlEd0hJdjlJWVYxODlZNmZjVWhQek0yZVJyek93aTk3TEJ4WENhdGNNMnUybnM0UmJIakUwa2tDM0NycWZlU3NEUmNFUlB0dGRuaUVLQUNlclFNdnRCaUs4VVh5ZGk3ZWo4akFfcUJ0ZFJrdXNfdFRJUG90a2dDdXlGSG5KRmFQSkRZN05Nd3hJajBnSmZOeFJjMDNfclRVb3NieHlRRmJ0S0tRYTdqS3NGbm1fcHNnWUhXQVNKOHFGeWVkUFYzSkxaOWp6dEg0Tm9uX0txcldZTUt0Ujg0cVNzUHZvZDJKWGtkdG9HNHlWMkExd1p1bzh5aVhhNnZ5dFdyNFBFbElRanJaVlZLaGUxWnNvR2pNZDY5M2pQN25hSHFxUkdvSE9peDdLQ0xQVA?oc=5",
+      "url": "https://news.egyptaway.com/2026/12/cold-wave-hits-upper-egypt.html",
+      "title": "موجة برد تضرب شمال الصعيد: الحرارة تقترب من 7 درجات",
+      "label": "الطقس",
+      "date": "2026-12-29"
+    },
+    {
+      "link": "https://www.elbalad.news/7236769",
+      "url": "https://news.egyptaway.com/2026/12/sisi-bahrain-king-elameen-meeting.html",
+      "title": "رضا فرحات: قمة السيسي وملك البحرين ركيزة لاستقرار المنطقة",
+      "label": "أخبار",
+      "date": "2026-12-29"
+    },
+    {
+      "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5WRlZSLUxXS3kzOTBVbWpYSXpzRmFMUHJpWGJkSF80eXBUeTk4MVhIajF5TjNuT3gxdVFkVzRpdEI2MnlfYlJpcko3aHBad0JDdXpwRWhLQm9jQ0N1YzRLaTlTb1lQSzZmZDNROW93?oc=5",
+      "url": "https://news.egyptaway.com/2026/12/national-campaign-winter-health-egypt.html",
+      "title": "حملة قومية لمواجهة أمراض الشتاء في مصر",
+      "label": "الصحة",
+      "date": "2026-12-29"
     }
   ],
   "backlinked": {
@@ -382,12 +403,15 @@
     "8054484109955270070": 1,
     "4518312129687339862": 1,
     "3119725292917230786": 1,
-    "2246877231589255715": 1,
-    "2804680801996438537": 1,
-    "4747614315649308268": 1,
-    "5738306772310542844": 1,
+    "2246877231589255715": 2,
+    "2804680801996438537": 2,
+    "4747614315649308268": 2,
+    "5738306772310542844": 2,
     "6343412488463836903": 1,
-    "4795079882240960704": 1
+    "4795079882240960704": 2,
+    "1058637661408648710": 1,
+    "5710110580090203126": 1,
+    "4432347453142741171": 1
   },
   "used_imgs": [
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2177997.webp",
@@ -415,6 +439,9 @@
     "https://media.elbalad.news/2026/10/large/631858567186202610041254385438.jpg",
     "https://media.elbalad.news/2026/12/large/873574217980202612071110441044.jpg",
     "https://img.youm7.com/large/20261228122600260_10591.jpg",
-    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/21/thumbs/400x400/2183349.jpg"
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/21/thumbs/400x400/2183349.jpg",
+    "https://img.youm7.com/large/202612230657535753_88.jpg",
+    "https://img.youm7.com/large/202612290512481248_88.jpg",
+    "https://img.youm7.com/large/20220215110629629.jpg"
   ]
 }
