@@ -347,6 +347,27 @@
       "title": "بث مجاني للسوبر التركي: هل يحقق صلاح لقبه الأول؟",
       "label": "رياضة",
       "date": "2026-12-30"
+    },
+    {
+      "link": "https://news.google.com/rss/articles/CBMiR0FVX3lxTE96TVlNTXUwME1kd0hhWlV3NndEY3lTR1VxQU1uMWx1Ri1YZnJyQWpwc0k5MVJpUFlzbEhzeW1FRTMtR0UzQTA0?oc=5",
+      "url": "https://news.egyptaway.com/2026/12/egypt-weather-new-year-2027.html",
+      "title": "حالة الطقس برأس السنة 2027: تحذيرات رسمية من البرودة",
+      "label": "الطقس",
+      "date": "2026-12-30"
+    },
+    {
+      "link": "https://www.elbalad.news/7234964",
+      "url": "https://news.egyptaway.com/2026/12/egyptian-technological-baccalaureate-law.html",
+      "title": "متى يحصل الطالب على البكالوريا التكنولوجية؟",
+      "label": "أخبار",
+      "date": "2026-12-30"
+    },
+    {
+      "link": "https://www.yallakora.com/egyptian-league/3031/news/580202/-%d8%a7%d9%86%d8%aa%d8%b5%d8%a7%d8%b1-%d8%a7%d9%84%d9%83%d8%a3%d8%b3-%d9%84%d8%a7-%d9%8a%d8%b4%d9%81%d8%b9-%d9%83%d8%b4%d9%81-%d8%ad%d8%b3%d8%a7%d8%a8-%d8%b9%d9%84%d8%a7%d8%a1-%d8%b9%d8%a8%d8%af%d8%a7%d9%84%d8%b9%d8%a7%d9%84-%d9%81%d9%8a-68-%d9%8a%d9%88%d9%85-%d8%a7-%d8%a8%d8%b9%d8%af-%d8%b1%d8%ad%d9%8a%d9%84%d9%87-%d8%b9%d9%86-%d8%a7%d9%84%d8%ac%d9%88%d9%86%d8%a9",
+      "url": "https://news.egyptaway.com/2026/12/el-gouna-parts-ways-with-alaa-abdelal.html",
+      "title": "نهاية رحلة الـ 68 يوماً.. الجونة ينهي تعاقده مع علاء عبد العال",
+      "label": "رياضة",
+      "date": "2026-12-30"
     }
   ],
   "backlinked": {
@@ -363,7 +384,7 @@
     "3736646323209049334": 2,
     "4702035209154889696": 2,
     "6882746896663681099": 2,
-    "5829774734083454165": 1,
+    "5829774734083454165": 2,
     "6962279669787417760": 2,
     "9201487589675980544": 2,
     "7404155314783752358": 2,
@@ -430,14 +451,18 @@
     "5738306772310542844": 2,
     "6343412488463836903": 1,
     "4795079882240960704": 2,
-    "1058637661408648710": 1,
-    "5710110580090203126": 1,
+    "1058637661408648710": 2,
+    "5710110580090203126": 2,
     "4432347453142741171": 1,
     "1937961614435829475": 1,
     "1294746613020849688": 1,
     "311832861810674589": 1,
     "5894897410146765413": 1,
-    "8798894110475983689": 1
+    "8798894110475983689": 2,
+    "2537748138635955082": 1,
+    "1193833357237491909": 1,
+    "9199054720273482508": 1,
+    "330370059677583630": 1
   },
   "used_imgs": [
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2177997.webp",
@@ -471,6 +496,9 @@
     "https://img.youm7.com/large/20220215110629629.jpg",
     "https://img.youm7.com/large/20261209020838838_493.jpg",
     "https://img.youm7.com/large/20251228080612612_12613.jpg",
-    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/09/19/thumbs/600x600/2010933.jpg"
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/09/19/thumbs/600x600/2010933.jpg",
+    "https://img.youm7.com/large/202610140912361236_50.jpg",
+    "https://media.elbalad.news/2026/12/large/66180243488202612280348284828.jpg",
+    "https://img.youm7.com/large/20261230120959959_487.jpg"
   ]
 }
