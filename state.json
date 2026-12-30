@@ -368,6 +368,27 @@
       "title": "نهاية رحلة الـ 68 يوماً.. الجونة ينهي تعاقده مع علاء عبد العال",
       "label": "رياضة",
       "date": "2026-12-30"
+    },
+    {
+      "link": "https://news.google.com/rss/articles/CBMiSEFVX3lxTE0yUEszSU5CcmRlSmF6cHlySGV0ZWtETjlTOFd4UHN1NVZDdnZNZ0F6VzMydElWR2RWYXdwdXVIUHRQMmxLRnhtYw?oc=5",
+      "url": "https://news.egyptaway.com/2026/12/global-gold-prices-stability.html",
+      "title": "استقرار أسعار الذهب عالمياً قبل اجتماع الفيدرالي",
+      "label": "اقتصاد",
+      "date": "2026-12-30"
+    },
+    {
+      "link": "https://news.google.com/rss/articles/CBMiQ0FVX3lxTFBIX1JDaU1hUUNOMXU2VmFPTzRKZVM0c1hVR2xreDJsdFoxZUxiWnFyRWJ0YjVpdEYtcE9ZSTN3Z3dSc0HSAU5BVV95cUxQc1NNMjlMZTBzMzdsNG91eEN5NDBWeW02NHZteHZXVTJEQ0ctUzl4b3BmSHh4OUgtNHItaE16QXA4RWU5c0I0VFM4eVFZaGc?oc=5",
+      "url": "https://news.egyptaway.com/2026/12/monorail-lrt-extended-hours.html",
+      "title": "تعديل مواعيد تشغيل المونوريل والقطار الكهربائي الخفيف",
+      "label": "منوعات",
+      "date": "2026-12-30"
+    },
+    {
+      "link": "https://news.google.com/rss/articles/CBMiwwJBVV95cUxPWS0yZmFidW1HLUx4NzNFU1UzNk9KZVJnT0Z2bFQ5UUk5bjZNeWxEb0tQZU9FNmpjUXBBbTR0ejF6eWotWWVKRzFxVFc3TkRITU1EODRIa21sRkxNcHBIb1lYa0JKVmhxNERQWEtuLWJjX1d1NnNBaTYxSFB4TldmUlhpVFpXVFQ4WmtfZG8zUE9uMHMybVUtYU92MFFqdHZrT1VzcXh3MHlhX3hXRDFZZjVpZzVPRWdzeThBRkRxc0dHZllENTNTUzUzY0xCYjIxYlpubUk3Y2c4ZW1QV1B4WDN4WFZEbTlpNDZHcEJlcm9VU3N6MGNGWW0yeVAzaVB3MXpkbDhjNERia0pPSVdMaUdteHYteF9MMnQ1Rl9Pc2tZd0V3T0FZRnhRQkZKbHpySWRUTlAwa3BYcG9KTk5VUTN4bw?oc=5",
+      "url": "https://news.egyptaway.com/2026/12/egypt-new-covid-variant-map.html",
+      "title": "حقيقة متحور كورونا الجديد وأماكن انتشاره بمصر",
+      "label": "الصحة",
+      "date": "2026-12-30"
     }
   ],
   "backlinked": {
@@ -453,16 +474,20 @@
     "4795079882240960704": 2,
     "1058637661408648710": 2,
     "5710110580090203126": 2,
-    "4432347453142741171": 1,
-    "1937961614435829475": 1,
-    "1294746613020849688": 1,
+    "4432347453142741171": 2,
+    "1937961614435829475": 2,
+    "1294746613020849688": 2,
     "311832861810674589": 1,
-    "5894897410146765413": 1,
+    "5894897410146765413": 2,
     "8798894110475983689": 2,
     "2537748138635955082": 1,
     "1193833357237491909": 1,
     "9199054720273482508": 1,
-    "330370059677583630": 1
+    "330370059677583630": 1,
+    "2056625328709622807": 1,
+    "8032875952166043453": 1,
+    "126082928840159716": 1,
+    "7061418976170248813": 1
   },
   "used_imgs": [
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2177997.webp",
@@ -499,6 +524,9 @@
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/09/19/thumbs/600x600/2010933.jpg",
     "https://img.youm7.com/large/202610140912361236_50.jpg",
     "https://media.elbalad.news/2026/12/large/66180243488202612280348284828.jpg",
-    "https://img.youm7.com/large/20261230120959959_487.jpg"
+    "https://img.youm7.com/large/20261230120959959_487.jpg",
+    "https://img.youm7.com/large/202612130539203920_420.jpg",
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/30/thumbs/400x400/2200600.jpg",
+    "https://img.youm7.com/large/202202021120272027.jpg"
   ]
 }
