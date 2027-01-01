@@ -515,6 +515,27 @@
       "title": "أجندة الشيوخ: تطوير الإعلام ودمج الاقتصاد غير الرسمي",
       "label": "أخبار",
       "date": "2027-01-01"
+    },
+    {
+      "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE5oWXVBV0Z2QlhrNE5pZEZqejdpWTFROTFaanZydzNTbzg4bTJqcmJqYzhoSThzeVFJaXBJT0dlTFhVT2pDNHlISVIwR1JTZ1dDZjQ3RVBud3dRd1YyYVMw?oc=5",
+      "url": "https://news.egyptaway.com/2027/01/cairo-weather-drops-to-10-degrees.html",
+      "title": "طقس القاهرة يسجل 10 درجات: ذروة الم موجة برد قاسية",
+      "label": "الطقس",
+      "date": "2027-01-01"
+    },
+    {
+      "link": "https://www.yallakora.com/egypt-cup/3066/news/580579/%d8%a7%d8%ad%d8%aa%d9%81%d8%a7%d9%84-%d8%a7%d9%84%d8%b4%d8%ad%d8%a7%d8%aa-%d9%88%d8%a8%d9%86%d8%ac%d8%af%d9%8a%d8%af%d8%a9-%d9%88%d8%ac%d9%85%d8%a7%d9%87%d9%8a%d8%b1-%d8%a7%d9%84%d8%b3%d9%88%d9%8a%d8%b3-%d9%84%d9%82%d8%b7%d8%a7%d8%aa-%d9%84%d9%85-%d8%aa%d8%b0%d8%b9-%d9%85%d9%86-%d9%85%d8%a8%d8%a7%d8%b1%d8%a7%d8%a9-%d8%a7%d9%84%d8%a3%d9%87%d9%84%d9%8a-%d9%88%d8%a8%d8%aa%d8%b1%d9%88%d8%ac%d8%aa-%d8%b5%d9%88%d8%b1-",
+      "url": "https://news.egyptaway.com/2027/01/ahly-beats-petrojet-egypt-cup.html",
+      "title": "الأهلي يعبر السويس بتروجت بثنائية في كأس مصر",
+      "label": "رياضة",
+      "date": "2027-01-01"
+    },
+    {
+      "link": "https://www.elbalad.news/7239943",
+      "url": "https://news.egyptaway.com/2027/01/senate-discusses-egyptian-pound.html",
+      "title": "مجلس الشيوخ يناقش تطوير التحويلات بالجنيه المصري الاثنين",
+      "label": "أخبار",
+      "date": "2027-01-01"
     }
   ],
   "backlinked": {
@@ -625,17 +646,21 @@
     "8699981228580524271": 2,
     "7162590983822516924": 2,
     "7135322771596782123": 2,
-    "4545480863823433544": 1,
+    "4545480863823433544": 2,
     "4050838907123532153": 2,
     "1225520058165537489": 1,
     "3699152905870261195": 1,
     "4728717397471845299": 2,
-    "763271069832783264": 1,
+    "763271069832783264": 2,
     "2351227050934877673": 1,
     "5635359530089129585": 1,
     "8516247666650574208": 1,
     "8811191662949542025": 1,
-    "3478934731856856807": 1
+    "3478934731856856807": 2,
+    "2118004143504882265": 1,
+    "9028947853459676728": 1,
+    "7193851166073442636": 1,
+    "226303758995855552": 1
   },
   "used_imgs": [
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2177997.webp",
@@ -693,6 +718,9 @@
     "https://img.youm7.com/large/202609090316541654_245.jpg",
     "https://img.youm7.com/large/202610040936503650_181.jpg",
     "https://img.youm7.com/large/20260615030246246_23666.jpg",
-    "https://media.elbalad.news/2026/2/large/631858567186202602010143534353.jpg"
+    "https://media.elbalad.news/2026/2/large/631858567186202602010143534353.jpg",
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2027/01/01/thumbs/400x400/2203678.jpg",
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2027/01/01/thumbs/400x400/2203707.jpg",
+    "https://media.elbalad.news/2026/12/large/8351016650636202612291044594459.jpg"
   ]
 }
