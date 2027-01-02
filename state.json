@@ -536,6 +536,27 @@
       "title": "مجلس الشيوخ يناقش تطوير التحويلات بالجنيه المصري الاثنين",
       "label": "أخبار",
       "date": "2027-01-01"
+    },
+    {
+      "link": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE5zOFZteXFUdVo1LTZsUm91aG5RZEZBeWhjZzBPdDgwTEpiMWRBT2YyZ0p1MUVxX1paUEMyalVLU1otczVwOTF4SWNaNFlXdXAt?oc=5",
+      "url": "https://news.egyptaway.com/2027/01/egypt-gold-prices-start-2027.html",
+      "title": "استقرار أسعار الذهب في مصر مع انطلاقة تعاملات عام 2027",
+      "label": "اقتصاد",
+      "date": "2027-01-02"
+    },
+    {
+      "link": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE5NT0hxajd0RzI2NExFd20yeG1jR1d4Y0s0YWdSd2VWN2NyNWlLWWU2NDhLRnZBUnZLUjBaY09sOTRWLTBnR0s1QlBackhQWjhSeWlPUDg3WTUtTVNzcTNZ?oc=5",
+      "url": "https://news.egyptaway.com/2027/01/egypt-weather-january-2-2027.html",
+      "title": "طقس مصر السبت 2 يناير 2027.. شبورة وبرودة بالمحافظات",
+      "label": "الطقس",
+      "date": "2027-01-02"
+    },
+    {
+      "link": "https://www.elbalad.news/7240284",
+      "url": "https://news.egyptaway.com/2027/01/egypt-public-debt-reduction-parliament.html",
+      "title": "تحرك حكومي وبرلماني لخفض الدين العام وتطوير الخدمات",
+      "label": "أخبار",
+      "date": "2027-01-02"
     }
   ],
   "backlinked": {
@@ -649,7 +670,7 @@
     "4545480863823433544": 2,
     "4050838907123532153": 2,
     "1225520058165537489": 1,
-    "3699152905870261195": 1,
+    "3699152905870261195": 2,
     "4728717397471845299": 2,
     "763271069832783264": 2,
     "2351227050934877673": 1,
@@ -657,10 +678,12 @@
     "8516247666650574208": 1,
     "8811191662949542025": 1,
     "3478934731856856807": 2,
-    "2118004143504882265": 1,
-    "9028947853459676728": 1,
+    "2118004143504882265": 2,
+    "9028947853459676728": 2,
     "7193851166073442636": 1,
-    "226303758995855552": 1
+    "226303758995855552": 2,
+    "4050304260520512354": 1,
+    "7740607687805267363": 1
   },
   "used_imgs": [
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2177997.webp",
@@ -721,6 +744,9 @@
     "https://media.elbalad.news/2026/2/large/631858567186202602010143534353.jpg",
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2027/01/01/thumbs/400x400/2203678.jpg",
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2027/01/01/thumbs/400x400/2203707.jpg",
-    "https://media.elbalad.news/2026/12/large/8351016650636202612291044594459.jpg"
+    "https://media.elbalad.news/2026/12/large/8351016650636202612291044594459.jpg",
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2027/01/01/thumbs/400x400/2203162.jpg",
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2027/01/02/thumbs/400x400/2203871.jpg",
+    "https://media.elbalad.news/2024/10/large/1077/0/221.jpg"
   ]
 }
