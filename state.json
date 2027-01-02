@@ -557,6 +557,27 @@
       "title": "تحرك حكومي وبرلماني لخفض الدين العام وتطوير الخدمات",
       "label": "أخبار",
       "date": "2027-01-02"
+    },
+    {
+      "link": "https://www.yallakora.com/egyptian-super-cup/3067/news/580623/%d9%85%d8%a8%d8%a7%d8%b1%d8%a7%d8%aa%d8%a7%d9%86-%d8%a8%d9%8a%d9%86-%d9%85%d8%b5%d8%b1-%d9%88%d9%82%d8%b7%d8%b1-%d8%a7%d8%aa%d8%ad%d8%a7%d8%af-%d8%a7%d9%84%d9%83%d8%b1%d8%a9-%d9%8a%d9%83%d8%b4%d9%81-%d8%ac%d8%af%d9%88%d9%84-%d9%83%d8%a3%d8%b3-%d8%a7%d9%84%d8%b3%d9%88%d8%a8%d8%b1",
+      "url": "https://news.egyptaway.com/2027/01/egyptian-super-cup-schedule-announced.html",
+      "title": "تفاصيل جدول السوبر المصري ومواجهات بين مصر وقطر",
+      "label": "رياضة",
+      "date": "2027-01-02"
+    },
+    {
+      "link": "https://news.google.com/rss/articles/CBMikgRBVV95cUxQbVZhYW5mWi1xbGI2OFBOaEhvbjhxVEtPRjQyZ1FGTzNNWS02SGFUYlZuZXJzdmNScklxUVVEREZYV2JJWURXNGxWeXU2NkF1VG9PdDlac2Y1SVJ0dll1YzJnLW5uLUtSTm44TEhycVl1blhHdElJekVkb2VEZ1o1SndUdkQxUlFJbUJfQ28tM1ZJdG1oTWpyVW5jazB0eG1ZNGtLeVl5VVRvcWs5ZmZFS0ZQYl9sTlc2UmhHSWhaRWl5bHlMZVBIdGdUZTVsT08yOTBqV056MGZwbzhSck5BbDQzUlF4SllLNXBNVk1Pd0lVSlRvbDh5ejJ1VlZRd0wyUGpxa25uVi04Y2IxM2Z2T2pZMlJVSGVKZEFSWlNLbng3MFQ4eWp3N2JPNzZuYWhxOF9ocHAzTmk4c2NiejU2QlRTSXZRVTZyZzVJMlpLSF8ydE9BOUZEdE5pWXJtVV9EQnRLUVZXTkx6VFczeHprMTIxOHNNV01xMEZoSFBVVFVhaHJUMGpVRG5oWUNGUXZtdHZxdnZxVU9PcTJMYjhuOGtfc2hJbHJYaWotb3RkR1lGaTFMT1dXNG5DYWQyMWRqcmwwTl9rU0JWeVdaUTZkS2Y0OTZFYmtvbGxLeUYyM01tX2NmaE03b0prX2luMk5YR3VKNXhveGZFMGwzTDA4X0p5ZnVMYkFkd093aEs2azB2QQ?oc=5",
+      "url": "https://news.egyptaway.com/2027/01/egypt-gold-bars-price-today.html",
+      "title": "أسعار الذهب اليوم.. مفاجأة في سبيكة الربع جرام",
+      "label": "اقتصاد",
+      "date": "2027-01-02"
+    },
+    {
+      "link": "https://www.elbalad.news/7238372",
+      "url": "https://news.egyptaway.com/2027/01/egyptian-citizenship-dual-nationality.html",
+      "title": "الداخلية تسمح لـ85 مصرياً باكتساب جنسيات أجنبية مع الاحتفاظ بالمصرية",
+      "label": "أخبار",
+      "date": "2027-01-02"
     }
   ],
   "backlinked": {
@@ -680,10 +701,13 @@
     "3478934731856856807": 2,
     "2118004143504882265": 2,
     "9028947853459676728": 2,
-    "7193851166073442636": 1,
+    "7193851166073442636": 2,
     "226303758995855552": 2,
     "4050304260520512354": 1,
-    "7740607687805267363": 1
+    "7740607687805267363": 2,
+    "7439896975650125565": 1,
+    "5060068824848094673": 1,
+    "8864762279125343693": 1
   },
   "used_imgs": [
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2177997.webp",
@@ -747,6 +771,9 @@
     "https://media.elbalad.news/2026/12/large/8351016650636202612291044594459.jpg",
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2027/01/01/thumbs/400x400/2203162.jpg",
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2027/01/02/thumbs/400x400/2203871.jpg",
-    "https://media.elbalad.news/2024/10/large/1077/0/221.jpg"
+    "https://media.elbalad.news/2024/10/large/1077/0/221.jpg",
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2027/01/02/thumbs/400x400/2204083.jpg",
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2027/01/01/thumbs/400x400/2203786.jpg",
+    "https://media.elbalad.news/2026/5/large/86864922101202605191047164716.jpg"
   ]
 }
