@@ -578,6 +578,27 @@
       "title": "الداخلية تسمح لـ85 مصرياً باكتساب جنسيات أجنبية مع الاحتفاظ بالمصرية",
       "label": "أخبار",
       "date": "2027-01-02"
+    },
+    {
+      "link": "https://news.google.com/rss/articles/CBMiSEFVX3lxTFBrREpHcjlsREczZGZsUFNlMWFXM3dOM2ZERU90cE9uYWFMblZjUE5FS0pRVHZfQkpFQXpKZmJacV9VcWRiemhJcg?oc=5",
+      "url": "https://news.egyptaway.com/2027/01/railway-jobs-2027-egypt.html",
+      "title": "وظائف السكة الحديد 2027: المواعيد والخطوات",
+      "label": "منوعات",
+      "date": "2027-01-02"
+    },
+    {
+      "link": "https://www.yallakora.com/egyptian-league/3031/news/580694/3-%d9%88%d9%82%d8%a7%d8%a6%d8%b9-%d9%81%d9%8a-4-%d8%b4%d9%87%d9%88%d8%b1-%d8%a7%d9%84%d9%82%d8%b5%d8%a9-%d8%a7%d9%84%d9%83%d8%a7%d9%85%d9%84%d8%a9-%d9%84%d8%a3%d8%b2%d9%85%d8%a9-%d8%aa%d8%a3%d8%ae%d8%b1-%d8%b4%d9%8a%d9%83%d9%88-%d8%a8%d8%a7%d9%86%d8%b2%d8%a7-%d8%b9%d9%86-%d8%a7%d9%84%d8%b9%d9%88%d8%af%d8%a9-%d9%84%d9%84%d8%b2%d9%85%d8%a7%d9%84%d9%83",
+      "url": "https://news.egyptaway.com/2027/01/sheko-banza-zamalek-crisis.html",
+      "title": "أزمة شيكو بانزا تتكرر في الزمالك والقصة الكاملة للتأخير",
+      "label": "رياضة",
+      "date": "2027-01-02"
+    },
+    {
+      "link": "https://www.elbalad.news/7240837",
+      "url": "https://news.egyptaway.com/2027/01/parliament-request-inflation-prices.html",
+      "title": "طلب إحاطة برلماني لكبح التضخم وأسعار السلع قبل رمضان",
+      "label": "اقتصاد",
+      "date": "2027-01-02"
     }
   ],
   "backlinked": {
@@ -690,11 +711,11 @@
     "7135322771596782123": 2,
     "4545480863823433544": 2,
     "4050838907123532153": 2,
-    "1225520058165537489": 1,
+    "1225520058165537489": 2,
     "3699152905870261195": 2,
     "4728717397471845299": 2,
     "763271069832783264": 2,
-    "2351227050934877673": 1,
+    "2351227050934877673": 2,
     "5635359530089129585": 1,
     "8516247666650574208": 1,
     "8811191662949542025": 1,
@@ -705,9 +726,11 @@
     "226303758995855552": 2,
     "4050304260520512354": 1,
     "7740607687805267363": 2,
-    "7439896975650125565": 1,
-    "5060068824848094673": 1,
-    "8864762279125343693": 1
+    "7439896975650125565": 2,
+    "5060068824848094673": 2,
+    "8864762279125343693": 1,
+    "2328341549750659529": 1,
+    "6326177735621821952": 1
   },
   "used_imgs": [
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2026/12/19/2177997.webp",
@@ -774,6 +797,9 @@
     "https://media.elbalad.news/2024/10/large/1077/0/221.jpg",
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2027/01/02/thumbs/400x400/2204083.jpg",
     "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2027/01/01/thumbs/400x400/2203786.jpg",
-    "https://media.elbalad.news/2026/5/large/86864922101202605191047164716.jpg"
+    "https://media.elbalad.news/2026/5/large/86864922101202605191047164716.jpg",
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2027/01/02/thumbs/400x400/2204994.jpg",
+    "https://mediaaws-live.almasryalyoum.com/almasryalyoum/uploads/images/2027/01/02/thumbs/400x400/2205010.jpg",
+    "https://media.elbalad.news/2026/12/large/6811152715358202612150849494949.jpg"
   ]
 }
